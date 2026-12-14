@@ -9,40 +9,42 @@ import { TodoItem } from './components/TodoItem';
 const INITIAL_TODOS: Todo[] = [
   {
     id: 'seed-1',
-    text: 'Deploy Liquid Glass Todo Studio to production',
-    completed: true,
+    text: 'Ship high-priority API endpoints & auth flow',
+    completed: false,
     priority: 'high',
     category: 'Development',
     createdAt: Date.now() - 3600000,
   },
   {
     id: 'seed-2',
-    text: 'Refine predictive model feature engineering pipeline',
+    text: 'Tune recommendation similarity matrix parameters',
     completed: false,
-    priority: 'high',
+    priority: 'medium',
     category: 'AI / ML',
     createdAt: Date.now() - 1800000,
   },
   {
     id: 'seed-3',
-    text: 'Review Spring Boot & JPA architecture notes',
-    completed: false,
-    priority: 'medium',
-    category: 'Study',
+    text: 'Organize weekend reading & notes archive',
+    completed: true,
+    priority: 'low',
+    category: 'Personal',
     createdAt: Date.now() - 600000,
   },
 ];
 
 export function App() {
-  const [todos, setTodos] = useLocalStorage<Todo[]>('omkar_liquid_todos_v1', INITIAL_TODOS);
+  const [todos, setTodos] = useLocalStorage<Todo[]>('omkar_liquid_todos_v2', INITIAL_TODOS);
   const [filter, setFilter] = useState<FilterType>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
   const fluidCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const orbCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const cursorRingRef = useRef<HTMLDivElement | null>(null);
+  const prismGroupRef = useRef<HTMLDivElement | null>(null);
+  const bgGlass1Ref = useRef<HTMLDivElement | null>(null);
+  const bgGlass2Ref = useRef<HTMLDivElement | null>(null);
 
-  // Full-Screen WebGL Sunlit Citrus Fluid Shader + Floating Refractive Orbs
   useEffect(() => {
     const prefersReducedMotion =
       typeof window !== 'undefined' &&
@@ -71,11 +73,26 @@ export function App() {
         cursorRingRef.current.style.left = `${e.clientX}px`;
         cursorRingRef.current.style.top = `${e.clientY}px`;
       }
+
+      if (!prefersReducedMotion) {
+        const offsetX = (pointer.nx - 0.5) * 28;
+        const offsetY = (pointer.ny - 0.5) * 28;
+
+        if (prismGroupRef.current) {
+          prismGroupRef.current.style.transform = `translate3d(${offsetX * 0.5}px, ${offsetY * 0.5}px, 0)`;
+        }
+        if (bgGlass1Ref.current) {
+          bgGlass1Ref.current.style.transform = `translate3d(${-offsetX * 0.8}px, ${-offsetY * 0.6}px, 0)`;
+        }
+        if (bgGlass2Ref.current) {
+          bgGlass2Ref.current.style.transform = `translate3d(${offsetX * 0.7}px, ${offsetY * 0.8}px, 0)`;
+        }
+      }
     };
 
     window.addEventListener('mousemove', handleMouseMove, { passive: true });
 
-    // 1. WebGL Fluid Background
+    // 1. Full-Screen WebGL Sunlit Citrus Fluid Shader
     const canvas = fluidCanvasRef.current;
     let glAnimId = 0;
 
@@ -144,13 +161,13 @@ export function App() {
             vec3 freshLime  = vec3(0.820, 0.960, 0.600);
 
             vec3 col = creamBase;
-            col = mix(col, lemonGold, gField * 0.42);
-            col = mix(col, tangerine, smoothstep(0.45, 0.95, rField) * 0.44);
-            col = mix(col, coralPeach, smoothstep(0.55, 0.92, rField * gField) * 0.38);
-            col = mix(col, freshLime, smoothstep(0.50, 0.96, bField) * 0.34);
+            col = mix(col, lemonGold, gField * 0.44);
+            col = mix(col, tangerine, smoothstep(0.45, 0.95, rField) * 0.46);
+            col = mix(col, coralPeach, smoothstep(0.55, 0.92, rField * gField) * 0.40);
+            col = mix(col, freshLime, smoothstep(0.50, 0.96, bField) * 0.36);
 
-            float mouseGlow = exp(-dist * 3.4) * (0.26 + u_ripple * 0.22);
-            col = mix(col, vec3(1.0, 0.995, 0.97), mouseGlow * 0.7);
+            float mouseGlow = exp(-dist * 3.4) * (0.28 + u_ripple * 0.24);
+            col = mix(col, vec3(1.0, 0.995, 0.97), mouseGlow * 0.72);
             gl_FragColor = vec4(col, 1.0);
           }
         `;
@@ -230,7 +247,7 @@ export function App() {
       }
     }
 
-    // 2. Floating Refractive Glass Orbs Canvas
+    // 2. Floating Refractive Glass Orbs & Specular Rim Highlights
     const orbCanvas = orbCanvasRef.current;
     let orbAnimId = 0;
     if (orbCanvas) {
@@ -250,57 +267,65 @@ export function App() {
         resizeOrbs();
         window.addEventListener('resize', resizeOrbs);
 
-        const orbs = Array.from({ length: width < 768 ? 8 : 14 }, (_, i) => ({
+        const orbs = Array.from({ length: width < 768 ? 12 : 20 }, (_, i) => ({
           x: Math.random() * width,
           y: Math.random() * height,
-          r: 14 + Math.random() * 28,
-          depth: 0.3 + Math.random() * 0.8,
-          vy: -0.15 - Math.random() * 0.22,
+          r: 14 + Math.random() * 34,
+          depth: 0.25 + Math.random() * 0.85,
+          vy: -0.14 - Math.random() * 0.24,
           phase: Math.random() * Math.PI * 2,
           tint:
             i % 3 === 0
-              ? 'rgba(255, 168, 52, 0.22)'
+              ? 'rgba(255, 168, 52, 0.24)'
               : i % 3 === 1
-              ? 'rgba(163, 230, 53, 0.20)'
-              : 'rgba(255, 130, 92, 0.18)',
+              ? 'rgba(163, 230, 53, 0.22)'
+              : 'rgba(255, 130, 92, 0.20)',
         }));
 
         const renderOrbs = () => {
           ctx.clearRect(0, 0, width, height);
-          const px = (pointer.smoothX - 0.5) * 36;
-          const py = (pointer.smoothY - 0.5) * 36;
+          const px = (pointer.smoothX - 0.5) * 42;
+          const py = (pointer.smoothY - 0.5) * 42;
 
           for (const orb of orbs) {
             if (!prefersReducedMotion) {
               orb.y += orb.vy;
               orb.phase += 0.014;
-              if (orb.y < -80) {
-                orb.y = height + 80;
+              if (orb.y < -90) {
+                orb.y = height + 90;
                 orb.x = Math.random() * width;
               }
             }
-            const dx = orb.x + Math.sin(orb.phase) * 10 - px * orb.depth;
+            const dx = orb.x + Math.sin(orb.phase) * 12 - px * orb.depth;
             const dy = orb.y - py * orb.depth;
 
             const grad = ctx.createRadialGradient(
-              dx - orb.r * 0.3,
-              dy - orb.r * 0.3,
+              dx - orb.r * 0.32,
+              dy - orb.r * 0.32,
               orb.r * 0.08,
               dx,
               dy,
               orb.r
             );
-            grad.addColorStop(0, 'rgba(255, 255, 255, 0.78)');
-            grad.addColorStop(0.45, 'rgba(255, 255, 255, 0.22)');
+            grad.addColorStop(0, 'rgba(255, 255, 255, 0.82)');
+            grad.addColorStop(0.45, 'rgba(255, 255, 255, 0.24)');
             grad.addColorStop(0.82, orb.tint);
-            grad.addColorStop(1, 'rgba(255, 255, 255, 0.55)');
+            grad.addColorStop(1, 'rgba(255, 255, 255, 0.58)');
 
             ctx.beginPath();
             ctx.arc(dx, dy, orb.r, 0, Math.PI * 2);
             ctx.fillStyle = grad;
             ctx.fill();
-            ctx.lineWidth = 1;
-            ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+            ctx.lineWidth = 1.1;
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+            ctx.stroke();
+
+            // Top-left glossy highlight arc
+            ctx.beginPath();
+            ctx.arc(dx, dy, orb.r * 0.76, Math.PI * 1.12, Math.PI * 1.48);
+            ctx.lineWidth = Math.max(1.4, orb.r * 0.08);
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
             ctx.stroke();
           }
 
@@ -321,7 +346,10 @@ export function App() {
 
   const addTodo = (text: string, priority: Priority, category: string) => {
     const newTodo: Todo = {
-      id: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`,
+      id:
+        typeof crypto !== 'undefined' && crypto.randomUUID
+          ? crypto.randomUUID()
+          : `${Date.now()}-${Math.random()}`,
       text,
       completed: false,
       priority,
@@ -362,7 +390,8 @@ export function App() {
       const matchesSearch =
         !searchQuery.trim() ||
         todo.text.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        todo.category.toLowerCase().includes(searchQuery.toLowerCase());
+        todo.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        todo.priority.toLowerCase().includes(searchQuery.toLowerCase());
       return matchesFilter && matchesSearch;
     });
   }, [todos, filter, searchQuery]);
@@ -378,20 +407,63 @@ export function App() {
       <svg width="0" height="0" className="absolute" aria-hidden="true">
         <defs>
           <filter id="liquid-refraction" x="-10%" y="-10%" width="120%" height="120%">
-            <feTurbulence type="fractalNoise" baseFrequency="0.012 0.018" numOctaves="2" seed="7" result="noise" />
-            <feDisplacementMap in="SourceGraphic" in2="noise" scale="14" xChannelSelector="R" yChannelSelector="G" />
+            <feTurbulence
+              type="fractalNoise"
+              baseFrequency="0.012 0.018"
+              numOctaves="2"
+              seed="7"
+              result="noise"
+            />
+            <feDisplacementMap
+              in="SourceGraphic"
+              in2="noise"
+              scale="14"
+              xChannelSelector="R"
+              yChannelSelector="G"
+            />
           </filter>
         </defs>
       </svg>
 
       {/* Fixed WebGL Citrus Shader & Floating Refractive Orbs */}
-      <canvas ref={fluidCanvasRef} className="fixed inset-0 w-screen h-screen z-0 pointer-events-none" aria-hidden="true" />
-      <canvas ref={orbCanvasRef} className="fixed inset-0 w-screen h-screen z-[1] pointer-events-none" aria-hidden="true" />
+      <canvas
+        ref={fluidCanvasRef}
+        className="fixed inset-0 w-screen h-screen z-0 pointer-events-none"
+        aria-hidden="true"
+      />
+      <canvas
+        ref={orbCanvasRef}
+        className="fixed inset-0 w-screen h-screen z-[1] pointer-events-none"
+        aria-hidden="true"
+      />
+
+      {/* Additional Background Liquid Glass Elements */}
+      <div
+        ref={bgGlass1Ref}
+        aria-hidden="true"
+        className="ambient-glass-orb z-[1] w-44 h-44 sm:w-64 sm:h-64 -top-12 -left-12 transition-transform duration-300 ease-out"
+      />
+      <div
+        ref={bgGlass2Ref}
+        aria-hidden="true"
+        className="ambient-glass-orb z-[1] w-52 h-52 sm:w-72 sm:h-72 -bottom-16 -right-14 transition-transform duration-300 ease-out"
+      />
+      <div
+        aria-hidden="true"
+        className="ambient-glass-ring z-[1] w-36 h-36 sm:w-52 sm:h-52 top-28 right-[8%]"
+      />
+      <div
+        aria-hidden="true"
+        className="ambient-glass-ring z-[1] w-28 h-28 sm:w-44 sm:h-44 bottom-32 left-[7%]"
+      />
+
+      {/* Soft Luminous Vignette Overlay */}
       <div
         aria-hidden="true"
         className="fixed inset-0 z-[2] pointer-events-none"
         style={{
-          background: 'radial-gradient(circle at 50% 35%, rgba(255,255,255,0.14) 0%, rgba(255,246,230,0.42) 100%)',
+          background:
+            'radial-gradient(circle at 50% 35%, rgba(255,255,255,0.14) 0%, rgba(255,246,230,0.42) 100%)',
         }}
       />
 
@@ -403,7 +475,12 @@ export function App() {
         {/* Floating iOS Liquid Glass Header Pill */}
         <header className="liquid-glass rounded-full px-5 py-3 mb-10 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
-            <svg className="w-4 h-4 text-[#F06A00]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <svg
+              className="w-4 h-4 text-[#F06A00]"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              aria-hidden="true"
+            >
               <path d="M12 0L14.4 9.6L24 12L14.4 14.4L12 24L9.6 14.4L0 12L9.6 9.6L12 0Z" />
             </svg>
             <span className="font-serif-display text-xl sm:text-2xl font-semibold text-[#1A1410]">
@@ -411,23 +488,34 @@ export function App() {
             </span>
           </div>
 
-          <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#C2410C] bg-white/75 border border-white/90 px-3.5 py-1 rounded-full">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#C2410C] bg-white/80 border border-white/95 px-3.5 py-1 rounded-full">
             Task Studio
           </span>
         </header>
 
         {/* Hero Title with Centerpiece Refractive Prism Wings */}
-        <section className="relative text-center mb-10 py-4">
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center -z-10" aria-hidden="true">
+        <section className="relative text-center mb-10 py-5">
+          <div
+            ref={prismGroupRef}
+            className="pointer-events-none absolute inset-0 flex items-center justify-center -z-10 transition-transform duration-300 ease-out"
+            aria-hidden="true"
+          >
             <div className="prism-wing prism-wing-left" />
             <div className="prism-wing prism-wing-right" />
+          </div>
+
+          <div className="liquid-glass inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-[11px] font-semibold uppercase tracking-[0.2em] text-[#C2410C] mb-3">
+            <svg className="w-3 h-3" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 0L14.6 9.4L24 12L14.6 14.6L12 24L9.4 14.6L0 12L9.4 9.4L12 0Z" />
+            </svg>
+            <span>Liquid Glass Workspace</span>
           </div>
 
           <h1 className="font-serif-display text-4xl sm:text-6xl font-medium text-[#1A1410] leading-tight">
             Focused <em className="italic font-normal text-[#D95300]">Execution</em>
           </h1>
           <p className="text-sm sm:text-base text-[#1F1914]/75 max-w-lg mx-auto mt-2">
-            Organize daily milestones, AI/ML experiments, and engineering sprints inside a sunlit liquid glass workspace.
+            Organize daily milestones, AI/ML experiments, and engineering sprints with clear priority signals.
           </p>
         </section>
 
