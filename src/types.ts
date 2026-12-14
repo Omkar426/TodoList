@@ -1,8 +1,12 @@
+export type Priority = 'low' | 'medium' | 'high';
+
+export type FilterType = 'all' | 'active' | 'completed';
+
 export interface Todo {
   id: string;
   text: string;
   completed: boolean;
-  createdAt: Date;
+  priority: Priority;
+  category: string;
+  createdAt: number;
 }
-
-export type FilterType = 'all' | 'active' | 'completed';
