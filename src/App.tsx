@@ -1,79 +1,90 @@
 import { useState, useEffect, useRef, useMemo, type MouseEvent } from 'react';
 
-type Priority = 'high' | 'medium' | 'low';
-type Category = 'Work' | 'Personal' | 'Study' | 'Coding';
+type Priority = 'low' | 'medium' | 'high';
+type Category = 'Work' | 'Study' | 'Personal' | 'Ideas';
 type FilterStatus = 'all' | 'active' | 'completed';
 
-interface TodoItem {
+interface TaskItem {
   id: string;
   text: string;
-  completed: boolean;
-  pinned: boolean;
   priority: Priority;
   category: Category;
   dueDate: string;
+  completed: boolean;
+  pinned: boolean;
   createdAt: number;
 }
 
-const STORAGE_KEY = 'liquid_glass_todos_v1';
+const STORAGE_KEY = 'liquid_tasks_v1';
 
-const DEFAULT_TODOS: TodoItem[] = [
-  {
-    id: '1',
-    text: 'Deploy Sunlit Citrus Liquid Glass To-Do App on Vercel',
-    completed: true,
-    pinned: true,
-    priority: 'high',
-    category: 'Coding',
-    dueDate: new Date().toISOString().split('T')[0],
-    createdAt: Date.now() - 3600000,
-  },
-  {
-    id: '2',
-    text: 'Review Spring Boot REST API & JPA entity mappings',
-    completed: false,
-    pinned: true,
-    priority: 'high',
-    category: 'Study',
-    dueDate: new Date().toISOString().split('T')[0],
-    createdAt: Date.now() - 2400000,
-  },
-  {
-    id: '3',
-    text: 'Refine portfolio project case studies and GitHub READMEs',
-    completed: false,
-    pinned: false,
-    priority: 'medium',
-    category: 'Work',
-    dueDate: '',
-    createdAt: Date.now() - 1200000,
-  },
-];
+function getInitialTasks(): TaskItem[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw === null) {
+      const todayStr = new Date().toISOString().split('T')[0];
+      const starter: TaskItem[] = [
+        {
+          id: 'starter-1',
+          text: 'Deploy the Liquid Glass To-Do app to GitHub & Vercel',
+          priority: 'high',
+          category: 'Work',
+          dueDate: todayStr,
+          completed: false,
+          pinned: true,
+          createdAt: Date.now() - 3000,
+        },
+        {
+          id: 'starter-2',
+          text: 'Review Spring Boot REST API & JPA entity mappings',
+          priority: 'medium',
+          category: 'Study',
+          dueDate: '',
+          completed: false,
+          pinned: false,
+          createdAt: Date.now() - 2000,
+        },
+        {
+          id: 'starter-3',
+          text: 'Take a 15-minute evening walk and hydrate',
+          priority: 'low',
+          category: 'Personal',
+          dueDate: '',
+          completed: true,
+          pinned: false,
+          createdAt: Date.now() - 1000,
+        },
+      ];
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(starter));
+      return starter;
+    }
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
 
 export function App() {
-  const [todos, setTodos] = useState<TodoItem[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      return saved ? (JSON.parse(saved) as TodoItem[]) : DEFAULT_TODOS;
-    } catch {
-      return DEFAULT_TODOS;
-    }
-  });
-
-  const [newText, setNewText] = useState('');
-  const [newPriority, setNewPriority] = useState<Priority>('medium');
-  const [newCategory, setNewCategory] = useState<Category>('Work');
-  const [newDueDate, setNewDueDate] = useState('');
+  const [tasks, setTasks] = useState<TaskItem[]>(getInitialTasks);
+  const [taskInput, setTaskInput] = useState('');
+  const [selectedPriority, setSelectedPriority] = useState<Priority>('medium');
+  const [selectedCategory, setSelectedCategory] = useState<Category>('Work');
+  const [dueInput, setDueInput] = useState('');
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<FilterStatus>('all');
-  const [categoryFilter, setCategoryFilter] = useState<string>('All');
+  const [categoryFilter, setCategoryFilter] = useState<string>('all');
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingText, setEditingText] = useState('');
 
-  const [deletedBackup, setDeletedBackup] = useState<TodoItem | null>(null);
-  const undoTimerRef = useRef<number | null>(null);
+  const [toast, setToast] = useState<{
+    message: string;
+    canUndo: boolean;
+  } | null>(null);
+  const lastDeletedRef = useRef<{ item: TaskItem; index: number } | null>(null);
+  const previousClearedRef = useRef<TaskItem[] | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
 
   const [loadProgress, setLoadProgress] = useState(0);
   const [curtainHidden, setCurtainHidden] = useState(false);
@@ -82,6 +93,9 @@ export function App() {
 
   const rippleCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const orbCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const prismWingRef = useRef<HTMLDivElement | null>(null);
+  const cursorRingRef = useRef<HTMLDivElement | null>(null);
+  const cursorDotRef = useRef<HTMLDivElement | null>(null);
   const rectCacheRef = useRef<WeakMap<HTMLElement, DOMRect>>(new WeakMap());
 
   const pointerRef = useRef({
@@ -97,13 +111,25 @@ export function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(todos));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
     } catch {
       // Ignore storage quota errors
     }
-  }, [todos]);
+  }, [tasks]);
 
-  // 1. Preloader Curtain & Hero Word Stagger
+  const triggerToast = (message: string, canUndo = false) => {
+    setToast({ message, canUndo });
+    if (toastTimerRef.current) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast(null);
+      lastDeletedRef.current = null;
+      previousClearedRef.current = null;
+    }, 4200);
+  };
+
+  // 1. Preloader Curtain & Staggered Hero Reveal
   useEffect(() => {
     const prefersReduced =
       window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -115,26 +141,26 @@ export function App() {
       return;
     }
 
-    let current = 0;
-    const interval = window.setInterval(() => {
-      current += Math.floor(Math.random() * 20) + 18;
-      if (current >= 100) {
-        current = 100;
+    let progress = 0;
+    const timer = window.setInterval(() => {
+      progress += Math.floor(Math.random() * 18) + 18;
+      if (progress >= 100) {
+        progress = 100;
         setLoadProgress(100);
-        window.clearInterval(interval);
+        window.clearInterval(timer);
         window.setTimeout(() => {
           setCurtainHidden(true);
           setWordsShown(true);
         }, 160);
       } else {
-        setLoadProgress(current);
+        setLoadProgress(progress);
       }
     }, 50);
 
-    return () => window.clearInterval(interval);
+    return () => window.clearInterval(timer);
   }, []);
 
-  // 2. WebGL Sunlit Citrus Fluid Refraction Background
+  // 2. Full-Screen WebGL Sunlit Citrus Liquid Fluid Shader
   useEffect(() => {
     const canvas = rippleCanvasRef.current;
     if (!canvas) return;
@@ -389,15 +415,15 @@ export function App() {
     resizeOrbs();
     window.addEventListener('resize', resizeOrbs);
 
-    const orbCount = width < 768 ? 8 : 12;
-    const moteCount = width < 768 ? 14 : 24;
+    const orbCount = width < 768 ? 9 : 15;
+    const moteCount = width < 768 ? 18 : 32;
 
     const orbs = Array.from({ length: orbCount }, (_, i) => ({
       x: Math.random() * width,
       y: Math.random() * height,
-      r: 14 + Math.random() * 28,
+      r: 14 + Math.random() * 30,
       depth: 0.3 + Math.random() * 0.8,
-      vy: -0.14 - Math.random() * 0.2,
+      vy: -0.14 - Math.random() * 0.22,
       phase: Math.random() * Math.PI * 2,
       tint:
         i % 3 === 0
@@ -411,7 +437,7 @@ export function App() {
       x: Math.random() * width,
       y: Math.random() * height,
       r: 1.0 + Math.random() * 2.0,
-      vy: -0.15 - Math.random() * 0.28,
+      vy: -0.15 - Math.random() * 0.3,
       alpha: 0.22 + Math.random() * 0.4,
       twinkle: Math.random() * Math.PI * 2,
     }));
@@ -421,8 +447,8 @@ export function App() {
     const drawOrbs = () => {
       ctx.clearRect(0, 0, width, height);
       const ptr = pointerRef.current;
-      const parallaxX = (ptr.smoothX - 0.5) * 36;
-      const parallaxY = (ptr.smoothY - 0.5) * 36;
+      const parallaxX = (ptr.smoothX - 0.5) * 40;
+      const parallaxY = (ptr.smoothY - 0.5) * 40;
 
       for (const mote of motes) {
         if (!prefersReduced) {
@@ -500,8 +526,17 @@ export function App() {
     };
   }, []);
 
-  // 4. Passive Pointer & Scroll Tracking
+  // 4. GPU-Composited Liquid Lens Cursor, Prism Wing Parallax & Scroll Listener
   useEffect(() => {
+    const prefersReduced =
+      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isFinePointer =
+      window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+    let ringX = pointerRef.current.x;
+    let ringY = pointerRef.current.y;
+    let ringAnimId = 0;
+
     const onMouseMove = (e: globalThis.MouseEvent) => {
       const ptr = pointerRef.current;
       const dx = e.clientX - ptr.x;
@@ -511,28 +546,53 @@ export function App() {
       ptr.y = e.clientY;
       ptr.nx = e.clientX / Math.max(window.innerWidth, 1);
       ptr.ny = e.clientY / Math.max(window.innerHeight, 1);
+
+      if (cursorDotRef.current && cursorRingRef.current && isFinePointer) {
+        cursorDotRef.current.style.opacity = '1';
+        cursorRingRef.current.style.opacity = '1';
+        cursorDotRef.current.style.transform = `translate3d(${e.clientX - 3}px, ${e.clientY - 3}px, 0)`;
+      }
+
+      if (prismWingRef.current && !prefersReduced) {
+        const tiltX = (ptr.ny - 0.5) * -14;
+        const tiltY = (ptr.nx - 0.5) * 16;
+        prismWingRef.current.style.transform = `rotateX(${tiltX.toFixed(1)}deg) rotateY(${tiltY.toFixed(1)}deg)`;
+      }
     };
 
     const onScroll = () => {
       scrollYRef.current = window.scrollY || 0;
-      setIsScrolled(scrollYRef.current > 32);
+      setIsScrolled(scrollYRef.current > 30);
     };
 
     window.addEventListener('mousemove', onMouseMove, { passive: true });
     window.addEventListener('scroll', onScroll, { passive: true });
 
+    if (isFinePointer && !prefersReduced) {
+      const updateRing = () => {
+        ringX += (pointerRef.current.x - ringX) * 0.16;
+        ringY += (pointerRef.current.y - ringY) * 0.16;
+        if (cursorRingRef.current) {
+          cursorRingRef.current.style.transform = `translate3d(${ringX - 18}px, ${ringY - 18}px, 0)`;
+        }
+        ringAnimId = requestAnimationFrame(updateRing);
+      };
+      ringAnimId = requestAnimationFrame(updateRing);
+    }
+
     return () => {
       window.removeEventListener('mousemove', onMouseMove);
       window.removeEventListener('scroll', onScroll);
+      cancelAnimationFrame(ringAnimId);
     };
   }, []);
 
-  // Zero-Reflow GPU Specular Sheen (No hover tilt/translateY to prevent edge shaking)
-  const handleGlassEnter = (e: MouseEvent<HTMLElement>) => {
+  // Zero-Reflow GPU Specular Sheen Handlers
+  const handlePanelEnter = (e: MouseEvent<HTMLElement>) => {
     rectCacheRef.current.set(e.currentTarget, e.currentTarget.getBoundingClientRect());
   };
 
-  const handleGlassMove = (e: MouseEvent<HTMLElement>) => {
+  const handlePanelMove = (e: MouseEvent<HTMLElement>) => {
     const card = e.currentTarget;
     const rect = rectCacheRef.current.get(card) || card.getBoundingClientRect();
     const x = e.clientX - rect.left;
@@ -544,95 +604,152 @@ export function App() {
     }
   };
 
-  // To-Do Actions
-  const handleAddTodo = () => {
-    const trimmed = newText.trim();
-    if (!trimmed) return;
+  // Safe Inner 3D Tilt for Stat Cards (Outer .stat-tilt-slot never moves, preventing hover shake)
+  const handleStatTiltMove = (e: MouseEvent<HTMLDivElement>) => {
+    const slot = e.currentTarget;
+    const rect = rectCacheRef.current.get(slot) || slot.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
 
-    const item: TodoItem = {
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      text: trimmed,
+    const inner = slot.firstElementChild as HTMLElement | null;
+    if (!inner) return;
+
+    const sheen = inner.firstElementChild as HTMLElement | null;
+    if (sheen && sheen.classList.contains('specular-sheen')) {
+      sheen.style.transform = `translate3d(${x - 170}px, ${y - 170}px, 0)`;
+    }
+
+    const rx = (y / rect.height - 0.5) * -8;
+    const ry = (x / rect.width - 0.5) * 8;
+    inner.style.transform = `rotateX(${rx.toFixed(1)}deg) rotateY(${ry.toFixed(1)}deg)`;
+  };
+
+  const handleStatTiltLeave = (e: MouseEvent<HTMLDivElement>) => {
+    const inner = e.currentTarget.firstElementChild as HTMLElement | null;
+    if (inner) {
+      inner.style.transform = 'rotateX(0deg) rotateY(0deg)';
+    }
+  };
+
+  // Task Operations
+  const handleAddTask = () => {
+    const text = taskInput.trim();
+    if (!text) return;
+
+    const newTask: TaskItem = {
+      id: `task-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      text,
+      priority: selectedPriority,
+      category: selectedCategory,
+      dueDate: dueInput,
       completed: false,
       pinned: false,
-      priority: newPriority,
-      category: newCategory,
-      dueDate: newDueDate,
       createdAt: Date.now(),
     };
 
-    setTodos((prev) => [item, ...prev]);
-    setNewText('');
-    setNewDueDate('');
+    setTasks((prev) => [newTask, ...prev]);
+    setTaskInput('');
+    setDueInput('');
+    triggerToast('Task added to your flow');
   };
 
-  const toggleTodo = (id: string) => {
-    setTodos((prev) =>
-      prev.map((todo) => (todo.id === id ? { ...todo, completed: !todo.completed } : todo))
+  const toggleTask = (id: string) => {
+    setTasks((prev) =>
+      prev.map((t) => (t.id === id ? { ...t, completed: !t.completed } : t))
     );
   };
 
   const togglePin = (id: string) => {
-    setTodos((prev) =>
-      prev.map((todo) => (todo.id === id ? { ...todo, pinned: !todo.pinned } : todo))
+    setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, pinned: !t.pinned } : t)));
+  };
+
+  const deleteTask = (id: string) => {
+    const idx = tasks.findIndex((t) => t.id === id);
+    if (idx === -1) return;
+
+    lastDeletedRef.current = { item: tasks[idx], index: idx };
+    previousClearedRef.current = null;
+    setTasks((prev) => prev.filter((t) => t.id !== id));
+    triggerToast('Task deleted', true);
+  };
+
+  const handleClearCompleted = () => {
+    const completedCount = tasks.filter((t) => t.completed).length;
+    if (completedCount === 0) {
+      triggerToast('No completed tasks to clear');
+      return;
+    }
+    previousClearedRef.current = [...tasks];
+    lastDeletedRef.current = null;
+    setTasks((prev) => prev.filter((t) => !t.completed));
+    triggerToast(
+      `Cleared ${completedCount} completed task${completedCount > 1 ? 's' : ''}`,
+      true
     );
   };
 
-  const deleteTodo = (id: string) => {
-    const target = todos.find((t) => t.id === id);
-    if (!target) return;
-
-    setTodos((prev) => prev.filter((t) => t.id !== id));
-    setDeletedBackup(target);
-
-    if (undoTimerRef.current) {
-      window.clearTimeout(undoTimerRef.current);
+  const handleUndo = () => {
+    if (lastDeletedRef.current) {
+      const { item, index } = lastDeletedRef.current;
+      setTasks((prev) => {
+        const next = [...prev];
+        next.splice(Math.min(index, next.length), 0, item);
+        return next;
+      });
+      lastDeletedRef.current = null;
+    } else if (previousClearedRef.current) {
+      setTasks(previousClearedRef.current);
+      previousClearedRef.current = null;
     }
-    undoTimerRef.current = window.setTimeout(() => {
-      setDeletedBackup(null);
-    }, 5000);
+    setToast(null);
   };
 
-  const handleUndoDelete = () => {
-    if (!deletedBackup) return;
-    setTodos((prev) => [deletedBackup, ...prev]);
-    setDeletedBackup(null);
-    if (undoTimerRef.current) {
-      window.clearTimeout(undoTimerRef.current);
-    }
+  const startEdit = (task: TaskItem) => {
+    setEditingId(task.id);
+    setEditingText(task.text);
   };
 
-  const startEditing = (todo: TodoItem) => {
-    setEditingId(todo.id);
-    setEditingText(todo.text);
-  };
-
-  const saveEdit = (id: string) => {
-    const trimmed = editingText.trim();
-    if (trimmed) {
-      setTodos((prev) =>
-        prev.map((todo) => (todo.id === id ? { ...todo, text: trimmed } : todo))
-      );
+  const commitEdit = (id: string) => {
+    const val = editingText.trim();
+    if (val) {
+      setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, text: val } : t)));
+      triggerToast('Task updated');
     }
     setEditingId(null);
     setEditingText('');
   };
 
-  const clearCompleted = () => {
-    setTodos((prev) => prev.filter((t) => !t.completed));
+  const formatDueDate = (dateStr: string) => {
+    if (!dateStr) return null;
+    const parts = dateStr.split('-');
+    if (parts.length !== 3) return null;
+    const due = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const isOverdue = due < today;
+    let label = due.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    if (due.getTime() === today.getTime()) label = 'Today';
+    return { label, isOverdue };
   };
 
-  const filteredTodos = useMemo(() => {
-    return todos
-      .filter((todo) => {
-        if (statusFilter === 'active' && todo.completed) return false;
-        if (statusFilter === 'completed' && !todo.completed) return false;
-        if (categoryFilter !== 'All' && todo.category !== categoryFilter) return false;
-        if (
-          searchQuery.trim() &&
-          !todo.text.toLowerCase().includes(searchQuery.trim().toLowerCase())
-        ) {
-          return false;
-        }
+  const stats = useMemo(() => {
+    const total = tasks.length;
+    const completed = tasks.filter((t) => t.completed).length;
+    const remaining = total - completed;
+    const pinned = tasks.filter((t) => t.pinned).length;
+    const highActive = tasks.filter((t) => !t.completed && t.priority === 'high').length;
+    const pct = total === 0 ? 0 : Math.round((completed / total) * 100);
+    return { total, completed, remaining, pinned, highActive, pct };
+  }, [tasks]);
+
+  const filteredTasks = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return tasks
+      .filter((task) => {
+        if (statusFilter === 'active' && task.completed) return false;
+        if (statusFilter === 'completed' && !task.completed) return false;
+        if (categoryFilter !== 'all' && task.category !== categoryFilter) return false;
+        if (q && !task.text.toLowerCase().includes(q)) return false;
         return true;
       })
       .sort((a, b) => {
@@ -640,56 +757,33 @@ export function App() {
         if (a.completed !== b.completed) return a.completed ? 1 : -1;
         return b.createdAt - a.createdAt;
       });
-  }, [todos, statusFilter, categoryFilter, searchQuery]);
+  }, [tasks, statusFilter, categoryFilter, searchQuery]);
 
-  const stats = useMemo(() => {
-    const total = todos.length;
-    const completed = todos.filter((t) => t.completed).length;
-    const active = total - completed;
-    const rate = total === 0 ? 0 : Math.round((completed / total) * 100);
-    return { total, completed, active, rate };
-  }, [todos]);
-
-  const formattedDate = useMemo(() => {
-    return new Date().toLocaleDateString('en-US', {
-      weekday: 'long',
+  const liveDateLabel = useMemo(() => {
+    return new Date().toLocaleDateString(undefined, {
+      weekday: 'short',
       month: 'short',
       day: 'numeric',
     });
   }, []);
 
-  const priorityBadgeStyle: Record<Priority, string> = {
-    high: 'bg-orange-500/15 text-orange-800 border-orange-300/80',
-    medium: 'bg-amber-400/20 text-amber-900 border-amber-300/80',
-    low: 'bg-lime-500/15 text-lime-900 border-lime-300/80',
-  };
-
   return (
-    <div className="min-h-screen relative">
-      {/* Full-Screen WebGL Sunlit Citrus Fluid Refraction Canvas */}
+    <>
+      {/* Full-Screen WebGL Sunlit Citrus Fluid Refraction Shader Canvas */}
       <canvas ref={rippleCanvasRef} className="ripple-canvas" aria-hidden="true" />
 
-      {/* Floating Refractive Liquid Glass Droplets & Bokeh Layer */}
+      {/* Floating Refractive Liquid Glass Droplets & Caustic Bokeh Layer */}
       <canvas ref={orbCanvasRef} className="orb-layer" aria-hidden="true" />
 
-      {/* Soft Vignette Overlay */}
+      {/* Soft Luminous Overlay for Text Contrast */}
       <div className="vignette-overlay" aria-hidden="true" />
 
       {/* Intro Preloader Curtain */}
       <div className={`intro-curtain ${curtainHidden ? 'is-hidden' : ''}`} aria-hidden="true">
         <div className="liquid-glass preloader-pill">
-          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-orange-400 to-amber-500 flex items-center justify-center text-white shadow-md">
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-            >
-              <polyline points="20 6 9 17 4 12" />
-            </svg>
-          </div>
+          <svg className="preloader-star" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 0L14.5 9.5L24 12L14.5 14.5L12 24L9.5 14.5L0 12L9.5 9.5L12 0Z" />
+          </svg>
           <div className="preloader-count">{loadProgress}%</div>
           <div className="preloader-line">
             <div className="preloader-fill" style={{ width: `${loadProgress}%` }} />
@@ -697,435 +791,501 @@ export function App() {
         </div>
       </div>
 
-      {/* Floating Glass Header Bar */}
-      <header className={`site-header ${isScrolled ? 'is-scrolled' : ''}`}>
-        <div className="header-bar liquid-glass">
-          <a href="#top" className="brand-mark">
-            <span className="w-7 h-7 rounded-full bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center text-white shadow-sm">
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.8"
-              >
-                <polyline points="20 6 9 17 4 12" />
+      {/* Custom Liquid Lens Cursor (Desktop Only) */}
+      <div ref={cursorRingRef} className="cursor-ring" aria-hidden="true" />
+      <div ref={cursorDotRef} className="cursor-dot" aria-hidden="true" />
+
+      {/* Main Application Content */}
+      <div className="page-content">
+        {/* Floating iOS Liquid Glass Navigation Pill */}
+        <header className={`site-header ${isScrolled ? 'is-scrolled' : ''}`}>
+          <div className="header-bar liquid-glass">
+            <a href="#top" className="brand-mark">
+              <svg className="brand-star" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 0L14.4 9.6L24 12L14.4 14.4L12 24L9.6 14.4L0 12L9.6 9.6L12 0Z" />
               </svg>
-            </span>
-            <span>
-              Task <em>Flow</em>
-            </span>
-          </a>
-
-          <div className="flex items-center gap-3 text-xs sm:text-sm font-medium text-stone-700">
-            <span className="hidden sm:inline-block px-3 py-1 rounded-full bg-white/60 border border-white/80">
-              {formattedDate}
-            </span>
-            <span className="px-3.5 py-1 rounded-full bg-orange-500/15 text-orange-900 border border-white/80 font-semibold">
-              {stats.active} Active
-            </span>
-          </div>
-        </div>
-      </header>
-
-      {/* Main Content */}
-      <main id="top" className="relative z-10 pt-32 pb-16 px-4 sm:px-6 max-w-4xl mx-auto">
-        {/* Centerpiece Liquid Glass Prism-Wing Aura */}
-        <div className="prism-aura-wrap" aria-hidden="true">
-          <div className="prism-wing-card">
-            <div className="prism-wing prism-wing-left" />
-            <div className="prism-wing prism-wing-right" />
-            <div className="prism-core-glow" />
-          </div>
-        </div>
-
-        {/* Hero Heading */}
-        <section className="relative z-10 text-center mb-10">
-          <div className="inline-flex items-center gap-2 text-[11px] font-semibold tracking-[0.22em] uppercase text-orange-700 px-5 py-2 rounded-full liquid-glass mb-5">
-            <span>Sunlit Liquid Glass Workspace</span>
-          </div>
-
-          <h1 className="serif-display text-5xl sm:text-6xl md:text-7xl font-medium tracking-tight text-stone-900 mb-3">
-            {['Organize', 'your', 'day', 'with'].map((word, i) => (
-              <span
-                key={word}
-                style={{ transitionDelay: `${i * 75}ms` }}
-                className={`reveal-word mr-3 ${wordsShown ? 'is-shown' : ''}`}
-              >
-                {word}
+              <span>
+                Assign <em>Tasks</em>
               </span>
-            ))}
-            <span
-              style={{ transitionDelay: '300ms' }}
-              className={`reveal-word italic text-orange-600 ${wordsShown ? 'is-shown' : ''}`}
-            >
-              clarity.
-            </span>
-          </h1>
-          <p className="text-stone-700/80 text-sm sm:text-base max-w-xl mx-auto">
-            Capture tasks, set priorities, and glide through your schedule in a calm, refractive
-            glass workspace.
-          </p>
-        </section>
+            </a>
 
-        {/* Stats Row */}
-        <section className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 mb-7">
-          {[
-            { label: 'Total Tasks', value: stats.total, accent: 'text-stone-900' },
-            { label: 'In Progress', value: stats.active, accent: 'text-orange-600' },
-            { label: 'Completed', value: stats.completed, accent: 'text-lime-700' },
-            { label: 'Completion', value: `${stats.rate}%`, accent: 'text-amber-700' },
-          ].map((stat) => (
-            <div
-              key={stat.label}
-              onMouseEnter={handleGlassEnter}
-              onMouseMove={handleGlassMove}
-              className="glass-panel liquid-glass p-4 sm:p-5 text-center"
-            >
-              <div className="specular-sheen" aria-hidden="true" />
-              <div className="relative z-10">
-                <div className={`serif-display text-3xl sm:text-4xl font-semibold ${stat.accent}`}>
-                  {stat.value}
-                </div>
-                <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-stone-600 mt-1">
-                  {stat.label}
-                </div>
-              </div>
-            </div>
-          ))}
-        </section>
-
-        {/* Add Task Composer Card */}
-        <section
-          onMouseEnter={handleGlassEnter}
-          onMouseMove={handleGlassMove}
-          className="glass-panel liquid-glass p-5 sm:p-6 mb-6"
-        >
-          <div className="specular-sheen" aria-hidden="true" />
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleAddTodo();
-            }}
-            className="relative z-10 space-y-4"
-          >
-            <div className="flex flex-col sm:flex-row gap-3">
-              <input
-                type="text"
-                value={newText}
-                onChange={(e) => setNewText(e.target.value)}
-                placeholder="What would you like to accomplish today?"
-                className="glass-input flex-1 px-4 py-3.5 rounded-2xl text-sm sm:text-base placeholder:text-stone-500"
-              />
-              <button type="submit" className="btn-prism shrink-0">
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.5"
-                >
-                  <line x1="12" y1="5" x2="12" y2="19" />
-                  <line x1="5" y1="12" x2="19" y2="12" />
-                </svg>
-                <span>Add Task</span>
-              </button>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3 text-xs sm:text-sm">
-              <div className="flex items-center gap-2">
-                <span className="text-stone-600 font-medium">Priority:</span>
-                <select
-                  value={newPriority}
-                  onChange={(e) => setNewPriority(e.target.value as Priority)}
-                  className="glass-input px-3 py-1.5 rounded-full font-medium cursor-pointer"
-                >
-                  <option value="high">High</option>
-                  <option value="medium">Medium</option>
-                  <option value="low">Low</option>
-                </select>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <span className="text-stone-600 font-medium">Category:</span>
-                <select
-                  value={newCategory}
-                  onChange={(e) => setNewCategory(e.target.value as Category)}
-                  className="glass-input px-3 py-1.5 rounded-full font-medium cursor-pointer"
-                >
-                  <option value="Work">Work</option>
-                  <option value="Study">Study</option>
-                  <option value="Coding">Coding</option>
-                  <option value="Personal">Personal</option>
-                </select>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <span className="text-stone-600 font-medium">Due:</span>
-                <input
-                  type="date"
-                  value={newDueDate}
-                  onChange={(e) => setNewDueDate(e.target.value)}
-                  className="glass-input px-3 py-1.5 rounded-full font-medium cursor-pointer"
-                />
-              </div>
-            </div>
-          </form>
-        </section>
-
-        {/* Search & Filter Toolbar */}
-        <section className="glass-panel liquid-glass p-4 sm:p-5 mb-6">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3.5">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              {(['all', 'active', 'completed'] as FilterStatus[]).map((status) => (
-                <button
-                  key={status}
-                  type="button"
-                  onClick={() => setStatusFilter(status)}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wider transition cursor-pointer ${
-                    statusFilter === status
-                      ? 'bg-orange-600 text-white shadow-sm'
-                      : 'bg-white/60 text-stone-700 hover:bg-white/90'
-                  }`}
-                >
-                  {status}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2.5">
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search tasks..."
-                className="glass-input px-3.5 py-1.5 rounded-full text-xs sm:text-sm w-44 sm:w-52"
-              />
-
-              <select
-                value={categoryFilter}
-                onChange={(e) => setCategoryFilter(e.target.value)}
-                className="glass-input px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium cursor-pointer"
-              >
-                <option value="All">All Categories</option>
-                <option value="Work">Work</option>
-                <option value="Study">Study</option>
-                <option value="Coding">Coding</option>
-                <option value="Personal">Personal</option>
-              </select>
-
-              {stats.completed > 0 && (
-                <button
-                  type="button"
-                  onClick={clearCompleted}
-                  className="px-3 py-1.5 rounded-full text-xs font-semibold text-rose-700 bg-rose-500/10 hover:bg-rose-500/20 border border-white/80 transition cursor-pointer"
-                >
-                  Clear Done
-                </button>
-              )}
+            <div className="header-meta">
+              <span className="date-badge">{liveDateLabel}</span>
+              <span className="header-pill-stat">
+                <span className="header-pill-dot" />
+                <span>{stats.remaining} Active</span>
+              </span>
             </div>
           </div>
-        </section>
+        </header>
 
-        {/* Task List */}
-        <section className="space-y-3.5">
-          {filteredTodos.length === 0 ? (
-            <div className="glass-panel liquid-glass p-10 text-center">
-              <p className="serif-display text-2xl text-stone-800 mb-1">No tasks found</p>
-              <p className="text-sm text-stone-600">
-                Add a new task above or adjust your active filters.
+        <main id="top">
+          {/* Hero Header with Breathing Prism-Wing Aura */}
+          <section className="hero-stage">
+            <div className="prism-aura-wrap" aria-hidden="true">
+              <div ref={prismWingRef} className="prism-wing-card">
+                <div className="prism-wing prism-wing-left" />
+                <div className="prism-wing prism-wing-right" />
+                <div className="prism-core-glow" />
+              </div>
+            </div>
+
+            <div className="content-wrap hero-inner">
+              <div className="hero-eyebrow liquid-glass">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M12 0L14.6 9.4L24 12L14.6 14.6L12 24L9.4 14.6L0 12L9.4 9.4L12 0Z" />
+                </svg>
+                <span>Daily Focus Workspace</span>
+              </div>
+
+              <h1 className="hero-title">
+                <span
+                  style={{ transitionDelay: '0ms' }}
+                  className={`reveal-word mr-3 ${wordsShown ? 'is-shown' : ''}`}
+                >
+                  Your
+                </span>
+                <span
+                  style={{ transitionDelay: '90ms' }}
+                  className={`reveal-word mr-3 ${wordsShown ? 'is-shown' : ''}`}
+                >
+                  Daily
+                </span>
+                <span
+                  style={{ transitionDelay: '180ms' }}
+                  className={`reveal-word ${wordsShown ? 'is-shown' : ''}`}
+                >
+                  <em>Flow</em>
+                </span>
+              </h1>
+
+              <p className="hero-subtitle">
+                Organize priorities with calm clarity. Every task is saved automatically in your
+                browser.
               </p>
             </div>
-          ) : (
-            filteredTodos.map((todo) => (
-              <article
-                key={todo.id}
-                onMouseEnter={handleGlassEnter}
-                onMouseMove={handleGlassMove}
-                className={`glass-panel liquid-glass p-4 sm:p-5 transition-opacity ${
-                  todo.completed ? 'opacity-75' : 'opacity-100'
-                }`}
+          </section>
+
+          <div className="content-wrap">
+            {/* Stats Overview Row (3 Liquid Glass Cards with Non-Shaking 3D Tilt) */}
+            <section className="stats-grid" aria-label="Task Statistics">
+              <div
+                className="stat-tilt-slot"
+                onMouseEnter={handlePanelEnter}
+                onMouseMove={handleStatTiltMove}
+                onMouseLeave={handleStatTiltLeave}
               >
-                <div className="specular-sheen" aria-hidden="true" />
-                <div className="relative z-10 flex items-start sm:items-center justify-between gap-3.5">
-                  <div className="flex items-start sm:items-center gap-3.5 flex-1 min-w-0">
-                    <button
-                      type="button"
-                      onClick={() => toggleTodo(todo.id)}
-                      aria-label={todo.completed ? 'Mark as incomplete' : 'Mark as complete'}
-                      className={`mt-0.5 sm:mt-0 w-6 h-6 rounded-full border flex items-center justify-center shrink-0 transition cursor-pointer ${
-                        todo.completed
-                          ? 'bg-gradient-to-br from-orange-500 to-amber-500 border-white text-white shadow-sm'
-                          : 'bg-white/75 border-stone-300 hover:border-orange-500'
-                      }`}
-                    >
-                      {todo.completed && (
-                        <svg
-                          width="13"
-                          height="13"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="3"
-                        >
-                          <polyline points="20 6 9 17 4 12" />
-                        </svg>
-                      )}
-                    </button>
-
-                    <div className="flex-1 min-w-0">
-                      {editingId === todo.id ? (
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="text"
-                            value={editingText}
-                            onChange={(e) => setEditingText(e.target.value)}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') saveEdit(todo.id);
-                              if (e.key === 'Escape') setEditingId(null);
-                            }}
-                            autoFocus
-                            className="glass-input flex-1 px-3 py-1.5 rounded-xl text-sm"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => saveEdit(todo.id)}
-                            className="px-3 py-1.5 rounded-xl bg-orange-600 text-white text-xs font-semibold cursor-pointer"
-                          >
-                            Save
-                          </button>
-                        </div>
-                      ) : (
-                        <p
-                          onDoubleClick={() => startEditing(todo)}
-                          className={`text-sm sm:text-base font-medium break-words cursor-pointer ${
-                            todo.completed ? 'line-through text-stone-500' : 'text-stone-900'
-                          }`}
-                        >
-                          {todo.text}
-                        </p>
-                      )}
-
-                      <div className="flex flex-wrap items-center gap-2 mt-2">
-                        <span
-                          className={`text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${
-                            priorityBadgeStyle[todo.priority]
-                          }`}
-                        >
-                          {todo.priority}
-                        </span>
-                        <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-white/75 border border-white/90 text-stone-700">
-                          {todo.category}
-                        </span>
-                        {todo.dueDate && (
-                          <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-amber-500/10 border border-white/80 text-amber-900">
-                            Due: {todo.dueDate}
-                          </span>
-                        )}
-                      </div>
+                <div className="stat-crystal-inner liquid-glass">
+                  <div className="specular-sheen" aria-hidden="true" />
+                  <div className="stat-content">
+                    <div className="stat-label">Total Tasks</div>
+                    <div className="stat-row">
+                      <span className="stat-value">{stats.total}</span>
+                      <span className="stat-sub">{stats.pinned} pinned</span>
                     </div>
                   </div>
+                </div>
+              </div>
 
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => togglePin(todo.id)}
-                      title={todo.pinned ? 'Unpin task' : 'Pin task'}
-                      className={`p-2 rounded-full border transition cursor-pointer ${
-                        todo.pinned
-                          ? 'bg-amber-400/30 border-amber-400 text-amber-800'
-                          : 'bg-white/60 border-white/80 text-stone-500 hover:text-amber-700'
-                      }`}
-                    >
-                      <svg
-                        width="14"
-                        height="14"
-                        viewBox="0 0 24 24"
-                        fill={todo.pinned ? 'currentColor' : 'none'}
-                        stroke="currentColor"
-                        strokeWidth="2"
-                      >
-                        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-                      </svg>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => startEditing(todo)}
-                      title="Edit task"
-                      className="p-2 rounded-full bg-white/60 border border-white/80 text-stone-600 hover:text-orange-700 transition cursor-pointer"
-                    >
-                      <svg
-                        width="14"
-                        height="14"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                      >
-                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-                      </svg>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => deleteTodo(todo.id)}
-                      title="Delete task"
-                      className="p-2 rounded-full bg-white/60 border border-white/80 text-stone-600 hover:text-rose-600 transition cursor-pointer"
-                    >
-                      <svg
-                        width="14"
-                        height="14"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                      >
-                        <polyline points="3 6 5 6 21 6" />
-                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                      </svg>
-                    </button>
+              <div
+                className="stat-tilt-slot"
+                onMouseEnter={handlePanelEnter}
+                onMouseMove={handleStatTiltMove}
+                onMouseLeave={handleStatTiltLeave}
+              >
+                <div className="stat-crystal-inner liquid-glass">
+                  <div className="specular-sheen" aria-hidden="true" />
+                  <div className="stat-content">
+                    <div className="stat-label">Completed</div>
+                    <div className="stat-row">
+                      <span className="stat-value">{stats.completed}</span>
+                      <span className="stat-sub">{stats.pct}%</span>
+                    </div>
+                    <div className="progress-track">
+                      <div className="progress-fill" style={{ width: `${stats.pct}%` }} />
+                    </div>
                   </div>
                 </div>
-              </article>
-            ))
-          )}
-        </section>
+              </div>
 
-        {/* Water-Reflection Shimmer Footer */}
-        <footer className="mt-20 pt-8 text-center">
-          <h2 className="serif-display text-3xl sm:text-4xl font-medium text-stone-900 mb-1">
-            Focus on what <em className="italic text-orange-600">matters</em> most
-          </h2>
-          <div className="overflow-hidden select-none pointer-events-none mb-8" aria-hidden="true">
-            <div className="water-horizon" />
-            <div className="reflection-text text-3xl sm:text-4xl font-medium">
-              Focus on what <em className="italic text-orange-600/40">matters</em> most
+              <div
+                className="stat-tilt-slot"
+                onMouseEnter={handlePanelEnter}
+                onMouseMove={handleStatTiltMove}
+                onMouseLeave={handleStatTiltLeave}
+              >
+                <div className="stat-crystal-inner liquid-glass">
+                  <div className="specular-sheen" aria-hidden="true" />
+                  <div className="stat-content">
+                    <div className="stat-label">Focus Remaining</div>
+                    <div className="stat-row">
+                      <span className="stat-value">{stats.remaining}</span>
+                      <span className="stat-sub">{stats.highActive} high priority</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* Task Composer Panel */}
+            <section
+              onMouseEnter={handlePanelEnter}
+              onMouseMove={handlePanelMove}
+              className="glass-panel liquid-glass composer-panel"
+              aria-label="Add New Task"
+            >
+              <div className="specular-sheen" aria-hidden="true" />
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleAddTask();
+                }}
+                className="composer-inner"
+              >
+                <div className="composer-top-row">
+                  <input
+                    type="text"
+                    value={taskInput}
+                    onChange={(e) => setTaskInput(e.target.value)}
+                    className="glass-input"
+                    placeholder="What would you like to accomplish today?"
+                    autoComplete="off"
+                    aria-label="New task description"
+                    required
+                  />
+                  <button type="submit" className="btn-prism shrink-0">
+                    <svg
+                      width="15"
+                      height="15"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <line x1="12" y1="5" x2="12" y2="19" />
+                      <line x1="5" y1="12" x2="19" y2="12" />
+                    </svg>
+                    <span>Add Task</span>
+                  </button>
+                </div>
+
+                <div className="composer-controls">
+                  {/* Priority Pills */}
+                  <div className="control-group" role="group" aria-label="Select Priority">
+                    <span className="control-label">Priority</span>
+                    {(['low', 'medium', 'high'] as Priority[]).map((prio) => (
+                      <button
+                        key={prio}
+                        type="button"
+                        data-priority={prio}
+                        onClick={() => setSelectedPriority(prio)}
+                        className={`pill-choice ${selectedPriority === prio ? 'is-selected' : ''}`}
+                      >
+                        {prio.charAt(0).toUpperCase() + prio.slice(1)}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Category Pills */}
+                  <div className="control-group" role="group" aria-label="Select Category">
+                    <span className="control-label">Category</span>
+                    {(['Work', 'Study', 'Personal', 'Ideas'] as Category[]).map((cat) => (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => setSelectedCategory(cat)}
+                        className={`pill-choice ${selectedCategory === cat ? 'is-selected' : ''}`}
+                      >
+                        {cat}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Due Date */}
+                  <div className="control-group">
+                    <label htmlFor="task-due" className="control-label">
+                      Due
+                    </label>
+                    <input
+                      id="task-due"
+                      type="date"
+                      value={dueInput}
+                      onChange={(e) => setDueInput(e.target.value)}
+                      className="date-input"
+                    />
+                  </div>
+                </div>
+              </form>
+            </section>
+
+            {/* Filter & Search Bar */}
+            <section className="filter-bar liquid-glass" aria-label="Filter and Search Tasks">
+              <div className="filter-bar-inner">
+                <div className="search-wrap">
+                  <svg
+                    className="search-icon"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <circle cx="11" cy="11" r="8" />
+                    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                  </svg>
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="search-input"
+                    placeholder="Search tasks..."
+                    aria-label="Search tasks"
+                  />
+                </div>
+
+                <div className="filter-pills" role="group" aria-label="Filter by Status">
+                  {(['all', 'active', 'completed'] as FilterStatus[]).map((status) => (
+                    <button
+                      key={status}
+                      type="button"
+                      onClick={() => setStatusFilter(status)}
+                      className={`filter-pill ${statusFilter === status ? 'is-active' : ''}`}
+                    >
+                      {status}
+                    </button>
+                  ))}
+                </div>
+
+                <select
+                  value={categoryFilter}
+                  onChange={(e) => setCategoryFilter(e.target.value)}
+                  className="category-select"
+                  aria-label="Filter by Category"
+                >
+                  <option value="all">All Categories</option>
+                  <option value="Work">Work</option>
+                  <option value="Study">Study</option>
+                  <option value="Personal">Personal</option>
+                  <option value="Ideas">Ideas</option>
+                </select>
+
+                <button
+                  type="button"
+                  onClick={handleClearCompleted}
+                  className="btn-glass liquid-glass"
+                >
+                  Clear Completed
+                </button>
+              </div>
+            </section>
+
+            {/* Interactive Task List */}
+            <section className="task-list" aria-live="polite">
+              {filteredTasks.length === 0 ? (
+                <div className="empty-state liquid-glass">
+                  <div className="empty-state-title">All clear in this view</div>
+                  <p className="empty-state-sub">
+                    Add a new task above or adjust your filters to see more items.
+                  </p>
+                </div>
+              ) : (
+                filteredTasks.map((task) => {
+                  const dueInfo = formatDueDate(task.dueDate);
+                  return (
+                    <article
+                      key={task.id}
+                      onMouseEnter={handlePanelEnter}
+                      onMouseMove={handlePanelMove}
+                      className={`task-card liquid-glass ${task.completed ? 'is-completed' : ''} ${
+                        task.pinned ? 'is-pinned' : ''
+                      }`}
+                    >
+                      <div className="specular-sheen" aria-hidden="true" />
+                      <div className="task-row">
+                        {/* Circular Checkbox */}
+                        <button
+                          type="button"
+                          onClick={() => toggleTask(task.id)}
+                          className="task-check"
+                          aria-label={task.completed ? 'Mark task active' : 'Mark task completed'}
+                        >
+                          <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="3"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <polyline points="20 6 9 17 4 12" />
+                          </svg>
+                        </button>
+
+                        {/* Body */}
+                        <div className="task-body">
+                          {editingId === task.id ? (
+                            <input
+                              type="text"
+                              value={editingText}
+                              onChange={(e) => setEditingText(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                  e.preventDefault();
+                                  commitEdit(task.id);
+                                } else if (e.key === 'Escape') {
+                                  setEditingId(null);
+                                }
+                              }}
+                              onBlur={() => commitEdit(task.id)}
+                              autoFocus
+                              className="task-edit-input"
+                            />
+                          ) : (
+                            <div
+                              onDoubleClick={() => startEdit(task)}
+                              title="Double-click to edit"
+                              className="task-title"
+                            >
+                              {task.text}
+                            </div>
+                          )}
+
+                          <div className="task-meta">
+                            <span className="meta-chip">{task.category}</span>
+                            <span className={`meta-chip priority-${task.priority}`}>
+                              {task.priority.charAt(0).toUpperCase() + task.priority.slice(1)}{' '}
+                              Priority
+                            </span>
+                            {dueInfo && (
+                              <span
+                                className={`due-chip ${
+                                  dueInfo.isOverdue && !task.completed ? 'is-overdue' : ''
+                                }`}
+                              >
+                                {dueInfo.isOverdue && !task.completed ? 'Overdue · ' : 'Due · '}
+                                {dueInfo.label}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Actions */}
+                        <div className="task-actions">
+                          <button
+                            type="button"
+                            onClick={() => togglePin(task.id)}
+                            title={task.pinned ? 'Unpin task' : 'Pin to top'}
+                            aria-label={task.pinned ? 'Unpin task' : 'Pin task to top'}
+                            className={`icon-btn ${task.pinned ? 'is-pinned' : ''}`}
+                          >
+                            <svg
+                              width="15"
+                              height="15"
+                              viewBox="0 0 24 24"
+                              fill={task.pinned ? 'currentColor' : 'none'}
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                            </svg>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => startEdit(task)}
+                            title="Edit task"
+                            aria-label="Edit task"
+                            className="icon-btn"
+                          >
+                            <svg
+                              width="14"
+                              height="14"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <path d="M12 20h9" />
+                              <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+                            </svg>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => deleteTask(task.id)}
+                            title="Delete task"
+                            aria-label="Delete task"
+                            className="icon-btn delete-btn"
+                          >
+                            <svg
+                              width="15"
+                              height="15"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <polyline points="3 6 5 6 21 6" />
+                              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                              <path d="M10 11v6" />
+                              <path d="M14 11v6" />
+                            </svg>
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })
+              )}
+            </section>
+          </div>
+        </main>
+
+        {/* Footer with Mirrored Water-Reflection Shimmer */}
+        <footer className="site-footer-section">
+          <div className="content-wrap">
+            <h2 className="footer-headline">
+              Stay clear, stay <em>focused</em>
+            </h2>
+            <div className="footer-reflection" aria-hidden="true">
+              <div className="water-horizon" />
+              <div className="reflection-text">
+                Stay clear, stay <em>focused</em>
+              </div>
+            </div>
+            <div className="copyright-line">
+              <p>&copy; 2026 Omkar Bankar &bull; Liquid Tasks. Crafted with precision &amp; light.</p>
             </div>
           </div>
-          <p className="text-xs text-stone-600 tracking-wider">
-            &copy; 2026 Omkar Bankar &bull; Crafted with Liquid Glass UI
-          </p>
         </footer>
-      </main>
+      </div>
 
-      {/* Undo Delete Toast */}
-      {deletedBackup && (
-        <div className="fixed bottom-6 right-6 z-50 liquid-glass px-5 py-3.5 rounded-full flex items-center gap-4 shadow-xl">
-          <span className="text-sm font-medium text-stone-800">Task deleted</span>
-          <button
-            type="button"
-            onClick={handleUndoDelete}
-            className="text-xs font-bold uppercase tracking-wider text-orange-700 hover:text-orange-900 underline cursor-pointer"
-          >
-            Undo
-          </button>
+      {/* Floating Liquid Glass Toast Notification */}
+      {toast && (
+        <div className="toast-container" aria-live="polite">
+          <div className="toast-item liquid-glass">
+            <span>{toast.message}</span>
+            {toast.canUndo && (
+              <button type="button" onClick={handleUndo} className="toast-undo">
+                Undo
+              </button>
+            )}
+          </div>
         </div>
       )}
-    </div>
+    </>
   );
 }
+
 export default App;
