@@ -271,55 +271,11 @@
             background: linear-gradient(90deg, #F59E0B, #F97316, #84CC16);
             transition: width 0.1s linear;
         }
-
+/* 
         @keyframes starPulse {
             0%, 100% { transform: scale(0.92) rotate(0deg); opacity: 0.8; }
             50% { transform: scale(1.12) rotate(18deg); opacity: 1; }
-        }
-
-        /* =========================================================
-           5. Custom Liquid Lens Cursor (Desktop Fine Pointer Only)
-           ========================================================= */
-        .cursor-ring {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 38px;
-            height: 38px;
-            border-radius: 50%;
-            background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.60), rgba(255, 255, 255, 0.08));
-            border: 1px solid rgba(255, 255, 255, 0.88);
-            box-shadow: 0 6px 18px rgba(240, 106, 0, 0.20), inset 0 1px 2px rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(5px) saturate(170%);
-            -webkit-backdrop-filter: blur(5px) saturate(170%);
-            pointer-events: none;
-            z-index: 9000;
-            transform: translate(-50%, -50%);
-            transition: width 0.25s ease, height 0.25s ease, opacity 0.3s ease;
-            opacity: 0;
-        }
-
-        .cursor-dot {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 6px;
-            height: 6px;
-            border-radius: 50%;
-            background-color: #E65C00;
-            box-shadow: 0 0 10px rgba(255, 138, 0, 0.65);
-            pointer-events: none;
-            z-index: 9001;
-            transform: translate(-50%, -50%);
-            opacity: 0;
-            transition: opacity 0.3s ease;
-        }
-
-        .cursor-ring.is-active {
-            width: 56px;
-            height: 56px;
-            border-color: #FFFFFF;
-        }
+        } */
 
         @media (hover: none), (pointer: coarse) {
             .cursor-ring, .cursor-dot { display: none; }
