@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FilterType, Priority, Todo } from './types';
 import { useLocalStorage } from './hooks/useLocalStorage';
 import { TaskStats } from './components/TaskStats';
@@ -92,9 +92,10 @@ export function App() {
 
     window.addEventListener('mousemove', handleMouseMove, { passive: true });
 
-    // 1. Full-Screen WebGL Sunlit Citrus Fluid Shader
+    // 1. Full-Screen WebGL Sunlit Citrus Fluid Shader (Boosted Vivid Palette)
     const canvas = fluidCanvasRef.current;
     let glAnimId = 0;
+    let resizeGL: (() => void) | null = null;
 
     if (canvas) {
       const gl =
@@ -155,16 +156,16 @@ export function App() {
             float bField = liquidField(warped - vec2(0.012, 0.005), u_time);
 
             vec3 creamBase  = vec3(1.000, 0.984, 0.949);
-            vec3 lemonGold  = vec3(1.000, 0.902, 0.502);
-            vec3 tangerine  = vec3(1.000, 0.670, 0.340);
-            vec3 coralPeach = vec3(1.000, 0.720, 0.620);
-            vec3 freshLime  = vec3(0.820, 0.960, 0.600);
+            vec3 lemonGold  = vec3(1.000, 0.870, 0.360);
+            vec3 tangerine  = vec3(1.000, 0.560, 0.200);
+            vec3 coralPeach = vec3(1.000, 0.640, 0.520);
+            vec3 freshLime  = vec3(0.740, 0.940, 0.460);
 
             vec3 col = creamBase;
-            col = mix(col, lemonGold, gField * 0.44);
-            col = mix(col, tangerine, smoothstep(0.45, 0.95, rField) * 0.46);
-            col = mix(col, coralPeach, smoothstep(0.55, 0.92, rField * gField) * 0.40);
-            col = mix(col, freshLime, smoothstep(0.50, 0.96, bField) * 0.36);
+            col = mix(col, lemonGold, gField * 0.52);
+            col = mix(col, tangerine, smoothstep(0.42, 0.94, rField) * 0.54);
+            col = mix(col, coralPeach, smoothstep(0.52, 0.92, rField * gField) * 0.44);
+            col = mix(col, freshLime, smoothstep(0.48, 0.95, bField) * 0.42);
 
             float mouseGlow = exp(-dist * 3.4) * (0.28 + u_ripple * 0.24);
             col = mix(col, vec3(1.0, 0.995, 0.97), mouseGlow * 0.72);
@@ -212,7 +213,7 @@ export function App() {
             const uMouse = gl.getUniformLocation(prog, 'u_mouse');
             const uRipple = gl.getUniformLocation(prog, 'u_ripple');
 
-            const resizeGL = () => {
+            resizeGL = () => {
               const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
               canvas.width = Math.floor(window.innerWidth * dpr);
               canvas.height = Math.floor(window.innerHeight * dpr);
@@ -250,13 +251,15 @@ export function App() {
     // 2. Floating Refractive Glass Orbs & Specular Rim Highlights
     const orbCanvas = orbCanvasRef.current;
     let orbAnimId = 0;
+    let resizeOrbs: (() => void) | null = null;
+
     if (orbCanvas) {
       const ctx = orbCanvas.getContext('2d');
       if (ctx) {
         let width = window.innerWidth;
         let height = window.innerHeight;
 
-        const resizeOrbs = () => {
+        resizeOrbs = () => {
           const dpr = Math.min(window.devicePixelRatio || 1, 2);
           width = window.innerWidth;
           height = window.innerHeight;
@@ -276,10 +279,10 @@ export function App() {
           phase: Math.random() * Math.PI * 2,
           tint:
             i % 3 === 0
-              ? 'rgba(255, 168, 52, 0.24)'
+              ? 'rgba(255, 168, 52, 0.28)'
               : i % 3 === 1
-              ? 'rgba(163, 230, 53, 0.22)'
-              : 'rgba(255, 130, 92, 0.20)',
+              ? 'rgba(163, 230, 53, 0.24)'
+              : 'rgba(255, 130, 92, 0.22)',
         }));
 
         const renderOrbs = () => {
@@ -339,6 +342,8 @@ export function App() {
 
     return () => {
       window.removeEventListener('mousemove', handleMouseMove);
+      if (resizeGL) window.removeEventListener('resize', resizeGL);
+      if (resizeOrbs) window.removeEventListener('resize', resizeOrbs);
       cancelAnimationFrame(glAnimId);
       cancelAnimationFrame(orbAnimId);
     };
@@ -457,13 +462,13 @@ export function App() {
         className="ambient-glass-ring z-[1] w-28 h-28 sm:w-44 sm:h-44 bottom-32 left-[7%]"
       />
 
-      {/* Soft Luminous Vignette Overlay */}
+      {/* Light Luminous Vignette Overlay */}
       <div
         aria-hidden="true"
         className="fixed inset-0 z-[2] pointer-events-none"
         style={{
           background:
-            'radial-gradient(circle at 50% 35%, rgba(255,255,255,0.14) 0%, rgba(255,246,230,0.42) 100%)',
+            'radial-gradient(circle at 50% 35%, rgba(255,255,255,0.06) 0%, rgba(255,246,230,0.24) 100%)',
         }}
       />
 
