@@ -8,10 +8,16 @@ interface TodoItemProps {
   onEdit: (id: string, newText: string) => void;
 }
 
-const PRIORITY_STYLES: Record<Todo['priority'], string> = {
-  high: 'text-orange-800 bg-orange-100/85 border-orange-200',
-  medium: 'text-amber-800 bg-amber-100/85 border-amber-200',
-  low: 'text-lime-800 bg-lime-100/85 border-lime-200',
+const PRIORITY_BADGE_STYLES: Record<Todo['priority'], string> = {
+  low: 'text-emerald-800 bg-emerald-500/15 border-emerald-500/35',
+  medium: 'text-amber-800 bg-amber-500/15 border-amber-500/35',
+  high: 'text-red-800 bg-red-500/15 border-red-500/40',
+};
+
+const PRIORITY_DOT_STYLES: Record<Todo['priority'], string> = {
+  low: 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.7)]',
+  medium: 'bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.7)]',
+  high: 'bg-red-600 shadow-[0_0_8px_rgba(220,38,38,0.75)]',
 };
 
 export const TodoItem: React.FC<TodoItemProps> = ({
@@ -48,7 +54,7 @@ export const TodoItem: React.FC<TodoItemProps> = ({
       onMouseLeave={() => setSheenPos(null)}
       className={`todo-enter liquid-glass glass-panel rounded-2xl p-4 sm:px-5 flex items-center justify-between gap-3.5 transition-all ${
         todo.completed ? 'opacity-75' : ''
-      }`}
+      } ${todo.priority === 'high' && !todo.completed ? 'ring-1 ring-red-400/25' : ''}`}
     >
       {/* Dynamic Cursor Caustic Specular Sheen */}
       {sheenPos && (
@@ -56,7 +62,7 @@ export const TodoItem: React.FC<TodoItemProps> = ({
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 z-0 transition-opacity duration-300"
           style={{
-            background: `radial-gradient(280px circle at ${sheenPos.x}px ${sheenPos.y}px, rgba(255,255,255,0.85), rgba(255,198,70,0.14) 45%, rgba(255,255,255,0) 75%)`,
+            background: `radial-gradient(300px circle at ${sheenPos.x}px ${sheenPos.y}px, rgba(255,255,255,0.88), rgba(255,198,70,0.16) 45%, rgba(255,255,255,0) 75%)`,
           }}
         />
       )}
@@ -69,8 +75,8 @@ export const TodoItem: React.FC<TodoItemProps> = ({
           aria-label={todo.completed ? 'Mark as incomplete' : 'Mark as complete'}
           className={`w-6 h-6 rounded-full flex items-center justify-center border transition shrink-0 cursor-pointer ${
             todo.completed
-              ? 'bg-gradient-to-br from-orange-500 to-amber-500 border-white text-white shadow-sm'
-              : 'bg-white/80 border-[#1F1914]/25 hover:border-orange-500'
+              ? 'bg-gradient-to-br from-emerald-500 to-green-600 border-white text-white shadow-sm'
+              : 'bg-white/85 border-[#1F1914]/25 hover:border-orange-500'
           }`}
         >
           {todo.completed && (
@@ -100,7 +106,7 @@ export const TodoItem: React.FC<TodoItemProps> = ({
                   setIsEditing(false);
                 }
               }}
-              className="w-full rounded-xl px-3 py-1 text-[15px] bg-white/90 border border-orange-300 text-[#1A1410] focus:outline-none"
+              className="w-full rounded-xl px-3 py-1 text-[15px] bg-white/95 border border-orange-300 text-[#1A1410] focus:outline-none"
             />
           ) : (
             <p
@@ -116,15 +122,16 @@ export const TodoItem: React.FC<TodoItemProps> = ({
             </p>
           )}
 
-          <div className="flex items-center gap-2 mt-1 flex-wrap">
+          <div className="flex items-center gap-2 mt-1.5 flex-wrap">
             <span
-              className={`text-[10px] font-semibold uppercase tracking-[0.12em] px-2.5 py-0.5 rounded-full border ${
-                PRIORITY_STYLES[todo.priority]
+              className={`inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] px-2.5 py-0.5 rounded-full border ${
+                PRIORITY_BADGE_STYLES[todo.priority]
               }`}
             >
+              <span className={`w-1.5 h-1.5 rounded-full ${PRIORITY_DOT_STYLES[todo.priority]}`} />
               {todo.priority}
             </span>
-            <span className="text-[11px] font-medium text-[#9A3412] bg-white/75 border border-white/90 px-2.5 py-0.5 rounded-full">
+            <span className="text-[11px] font-medium text-[#9A3412] bg-white/80 border border-white/95 px-2.5 py-0.5 rounded-full">
               {todo.category}
             </span>
           </div>
@@ -137,7 +144,7 @@ export const TodoItem: React.FC<TodoItemProps> = ({
           type="button"
           onClick={() => setIsEditing((prev) => !prev)}
           aria-label="Edit task"
-          className="p-2 rounded-full text-[#1F1914]/60 hover:text-[#D95300] hover:bg-white/80 transition cursor-pointer"
+          className="p-2 rounded-full text-[#1F1914]/60 hover:text-[#D95300] hover:bg-white/85 transition cursor-pointer"
         >
           <svg className="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
             <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z" />
@@ -148,7 +155,7 @@ export const TodoItem: React.FC<TodoItemProps> = ({
           type="button"
           onClick={() => onDelete(todo.id)}
           aria-label="Delete task"
-          className="p-2 rounded-full text-[#1F1914]/60 hover:text-red-600 hover:bg-white/80 transition cursor-pointer"
+          className="p-2 rounded-full text-[#1F1914]/60 hover:text-red-600 hover:bg-white/85 transition cursor-pointer"
         >
           <svg className="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
             <path
