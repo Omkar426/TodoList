@@ -1,18 +1,1778 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Omkar Bankar — Liquid Glass Task Studio</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap"
-      rel="stylesheet"
-    />
-  </head>
-  <body class="bg-[#FFFBF2] text-[#1F1914] antialiased selection:bg-orange-500/25">
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* =========================================================
+           1. Base Reset & Sunlit Citrus Liquid Glass Atmosphere
+           ========================================================= */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+            background-color: #FFFBF2;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #FFFBF2;
+            color: #1F1914;
+            line-height: 1.65;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        button, input {
+            font-family: inherit;
+        }
+
+        ::selection {
+            background-color: rgba(255, 138, 0, 0.25);
+            color: #14100C;
+        }
+
+        /* =========================================================
+           2. Fixed Background Canvases & Ambient Liquid Glass Orbs
+           ========================================================= */
+        .ripple-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 0;
+            pointer-events: none;
+            display: block;
+        }
+
+        .orb-layer {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+            pointer-events: none;
+            display: block;
+        }
+
+        .ambient-glass-orb {
+            position: fixed;
+            border-radius: 50%;
+            background: radial-gradient(
+                circle at 28% 28%,
+                rgba(255, 255, 255, 0.82) 0%,
+                rgba(255, 214, 102, 0.26) 45%,
+                rgba(255, 138, 0, 0.22) 80%,
+                rgba(255, 255, 255, 0.58) 100%
+            );
+            backdrop-filter: blur(18px) saturate(200%);
+            -webkit-backdrop-filter: blur(18px) saturate(200%);
+            border: 1px solid rgba(255, 255, 255, 0.80);
+            box-shadow:
+                0 18px 44px rgba(176, 98, 22, 0.12),
+                inset 0 2px 6px rgba(255, 255, 255, 0.94);
+            pointer-events: none;
+            z-index: 1;
+            transition: transform 0.35s ease-out;
+        }
+
+        .ambient-orb-tl {
+            width: 240px;
+            height: 240px;
+            top: -55px;
+            left: -55px;
+        }
+
+        .ambient-orb-br {
+            width: 280px;
+            height: 280px;
+            bottom: -75px;
+            right: -65px;
+        }
+
+        .ambient-glass-ring {
+            position: fixed;
+            border-radius: 50%;
+            border: 1.5px solid rgba(255, 255, 255, 0.72);
+            background: radial-gradient(
+                circle,
+                rgba(255, 255, 255, 0.02) 56%,
+                rgba(255, 168, 52, 0.18) 82%,
+                rgba(255, 255, 255, 0.48) 100%
+            );
+            backdrop-filter: blur(10px) saturate(190%);
+            -webkit-backdrop-filter: blur(10px) saturate(190%);
+            box-shadow:
+                0 0 48px rgba(255, 148, 32, 0.16),
+                inset 0 0 24px rgba(255, 255, 255, 0.58);
+            pointer-events: none;
+            z-index: 1;
+            animation: ringFloat 14s ease-in-out infinite;
+        }
+
+        .ambient-ring-tr {
+            width: 190px;
+            height: 190px;
+            top: 110px;
+            right: 7%;
+        }
+
+        .ambient-ring-bl {
+            width: 155px;
+            height: 155px;
+            bottom: 130px;
+            left: 6%;
+            animation-delay: -6s;
+        }
+
+        @keyframes ringFloat {
+            0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+            50% { transform: translate3d(12px, -18px, 0) scale(1.05); }
+        }
+
+        .vignette-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 2;
+            pointer-events: none;
+            background: radial-gradient(circle at 50% 35%, rgba(255, 255, 255, 0.06) 0%, rgba(255, 246, 230, 0.24) 100%);
+        }
+
+        /* =========================================================
+           3. Reusable iOS Liquid Glass Surface Utility
+           ========================================================= */
+        .liquid-glass {
+            position: relative;
+            background: linear-gradient(
+                135deg,
+                rgba(255, 255, 255, 0.62) 0%,
+                rgba(255, 255, 255, 0.34) 48%,
+                rgba(255, 250, 240, 0.46) 100%
+            );
+            backdrop-filter: blur(26px) saturate(210%) brightness(1.03);
+            -webkit-backdrop-filter: blur(26px) saturate(210%) brightness(1.03);
+            border: 1px solid rgba(255, 255, 255, 0.80);
+            box-shadow:
+                0 16px 40px rgba(176, 98, 22, 0.12),
+                0 2px 10px rgba(176, 98, 22, 0.06),
+                inset 0 1.5px 1px rgba(255, 255, 255, 0.95),
+                inset 0 -1.5px 3px rgba(255, 166, 60, 0.18),
+                inset 1.5px 0 2px rgba(255, 255, 255, 0.58);
+            overflow: hidden;
+        }
+
+        .liquid-glass::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 8%;
+            right: 8%;
+            height: 1px;
+            background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,0.98) 50%, rgba(255,255,255,0));
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .glass-panel {
+            transition: border-color 0.35s ease, box-shadow 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .glass-panel:hover {
+            transform: translateY(-3px);
+            border-color: rgba(255, 255, 255, 0.98);
+            box-shadow:
+                0 22px 48px rgba(176, 98, 22, 0.18),
+                -4px 0 24px rgba(255, 168, 38, 0.18),
+                4px 0 24px rgba(132, 204, 22, 0.16),
+                inset 0 2px 2px rgba(255, 255, 255, 1);
+        }
+
+        .specular-sheen {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.35s ease;
+            border-radius: inherit;
+            z-index: 1;
+        }
+
+        .glass-panel:hover .specular-sheen {
+            opacity: 1;
+        }
+
+        /* =========================================================
+           4. Intro Preloader Curtain
+           ========================================================= */
+        .intro-curtain {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: radial-gradient(circle at 30% 30%, #FFF7D6 0%, #FFE4C4 48%, #FFFBF2 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.8s ease;
+        }
+
+        .intro-curtain.is-hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .preloader-pill {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+            padding: 32px 46px;
+            border-radius: 36px;
+        }
+
+        .preloader-star {
+            width: 42px;
+            height: 42px;
+            color: #F06A00;
+            filter: drop-shadow(0 0 14px rgba(255, 138, 0, 0.45));
+            animation: starPulse 2s ease-in-out infinite;
+        }
+
+        .preloader-count {
+            font-family: 'Cormorant Garamond', Georgia, serif;
+            font-size: 28px;
+            font-weight: 500;
+            font-style: italic;
+            letter-spacing: 0.14em;
+            color: #1F1914;
+        }
+
+        .preloader-line {
+            width: 150px;
+            height: 3px;
+            background-color: rgba(31, 25, 20, 0.10);
+            overflow: hidden;
+            border-radius: 999px;
+        }
+
+        .preloader-fill {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, #F59E0B, #F97316, #84CC16);
+            transition: width 0.1s linear;
+        }
+
+        @keyframes starPulse {
+            0%, 100% { transform: scale(0.92) rotate(0deg); opacity: 0.8; }
+            50% { transform: scale(1.12) rotate(18deg); opacity: 1; }
+        }
+
+        /* =========================================================
+           5. Custom Liquid Lens Cursor (Desktop Fine Pointer Only)
+           ========================================================= */
+        .cursor-ring {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.60), rgba(255, 255, 255, 0.08));
+            border: 1px solid rgba(255, 255, 255, 0.88);
+            box-shadow: 0 6px 18px rgba(240, 106, 0, 0.20), inset 0 1px 2px rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(5px) saturate(170%);
+            -webkit-backdrop-filter: blur(5px) saturate(170%);
+            pointer-events: none;
+            z-index: 9000;
+            transform: translate(-50%, -50%);
+            transition: width 0.25s ease, height 0.25s ease, opacity 0.3s ease;
+            opacity: 0;
+        }
+
+        .cursor-dot {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background-color: #E65C00;
+            box-shadow: 0 0 10px rgba(255, 138, 0, 0.65);
+            pointer-events: none;
+            z-index: 9001;
+            transform: translate(-50%, -50%);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .cursor-ring.is-active {
+            width: 56px;
+            height: 56px;
+            border-color: #FFFFFF;
+        }
+
+        @media (hover: none), (pointer: coarse) {
+            .cursor-ring, .cursor-dot { display: none; }
+        }
+
+        /* =========================================================
+           6. Main Layout & Floating Header Pill
+           ========================================================= */
+        .page-content {
+            position: relative;
+            z-index: 10;
+            max-width: 860px;
+            margin: 0 auto;
+            padding: 22px 20px 64px;
+        }
+
+        .header-bar {
+            padding: 12px 24px;
+            border-radius: 999px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 42px;
+        }
+
+        .brand-mark {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            font-family: 'Cormorant Garamond', Georgia, serif;
+            font-size: 24px;
+            font-weight: 600;
+            color: #1A1410;
+            text-decoration: none;
+        }
+
+        .brand-mark em {
+            font-style: italic;
+            font-weight: 400;
+            color: #D95300;
+        }
+
+        .brand-star {
+            width: 16px;
+            height: 16px;
+            color: #F06A00;
+            filter: drop-shadow(0 0 6px rgba(240, 106, 0, 0.45));
+        }
+
+        .header-badge {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: #C2410C;
+            background: rgba(255, 255, 255, 0.82);
+            border: 1px solid rgba(255, 255, 255, 0.96);
+            padding: 6px 16px;
+            border-radius: 999px;
+            box-shadow: 0 4px 12px rgba(176, 98, 22, 0.08);
+        }
+
+        /* =========================================================
+           7. Hero Stage & Prism Wings Aura
+           ========================================================= */
+        .hero-stage {
+            position: relative;
+            text-align: center;
+            padding: 26px 0 38px;
+            margin-bottom: 24px;
+        }
+
+        .prism-aura-wrap {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 580px;
+            max-width: 94vw;
+            height: 320px;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 0;
+            perspective: 1000px;
+        }
+
+        .prism-wing-card {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.25s ease-out;
+        }
+
+        .prism-wing {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 390px;
+            max-width: 78vw;
+            height: 250px;
+            border-radius: 56% 44% 60% 40% / 46% 58% 42% 54%;
+            background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.74), rgba(255, 185, 45, 0.38) 45%, rgba(255, 110, 45, 0.24) 75%, rgba(255, 255, 255, 0) 100%);
+            border: 1.5px solid rgba(255, 255, 255, 0.88);
+            box-shadow: -10px 12px 44px rgba(255, 138, 0, 0.20), 10px -8px 42px rgba(132, 204, 22, 0.18), inset 0 2px 12px rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(12px) saturate(200%);
+            -webkit-backdrop-filter: blur(12px) saturate(200%);
+            filter: url(#liquid-refraction);
+        }
+
+        .prism-wing-left {
+            transform: translate(-64%, -52%) rotate(-16deg) skewX(-8deg);
+        }
+
+        .prism-wing-right {
+            transform: translate(-36%, -48%) rotate(16deg) skewX(8deg);
+            background: radial-gradient(circle at 68% 32%, rgba(255, 255, 255, 0.74), rgba(163, 230, 53, 0.34) 46%, rgba(251, 146, 60, 0.22) 76%, rgba(255, 255, 255, 0) 100%);
+        }
+
+        .hero-inner {
+            position: relative;
+            z-index: 2;
+        }
+
+        .hero-eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.22em;
+            text-transform: uppercase;
+            color: #C2410C;
+            padding: 8px 18px;
+            border-radius: 999px;
+            margin-bottom: 16px;
+        }
+
+        .hero-title {
+            font-family: 'Cormorant Garamond', Georgia, serif;
+            font-size: clamp(44px, 7vw, 72px);
+            font-weight: 500;
+            line-height: 1.05;
+            color: #1A1410;
+            margin-bottom: 12px;
+            text-shadow: 0 2px 24px rgba(255, 255, 255, 0.65);
+        }
+
+        .hero-title em {
+            font-style: italic;
+            font-weight: 400;
+            color: #D95300;
+        }
+
+        .reveal-word {
+            display: inline-block;
+            opacity: 0;
+            transform: translateY(20px);
+            filter: blur(8px);
+            transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1), transform 0.8s cubic-bezier(0.22, 1, 0.36, 1), filter 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .reveal-word.is-shown {
+            opacity: 1;
+            transform: translateY(0);
+            filter: blur(0);
+        }
+
+        .hero-subtitle {
+            font-size: 15px;
+            color: rgba(31, 25, 20, 0.78);
+            max-width: 540px;
+            margin: 0 auto;
+        }
+
+        /* =========================================================
+           8. Stats Dashboard Grid
+           ========================================================= */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            border-radius: 22px;
+            padding: 18px 20px;
+        }
+
+        .stat-label {
+            display: block;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+            color: #C2410C;
+        }
+
+        .stat-label.green { color: #15803D; }
+        .stat-label.amber { color: #B45309; }
+
+        .stat-value {
+            font-family: 'Cormorant Garamond', Georgia, serif;
+            font-size: 36px;
+            font-weight: 600;
+            color: #1A1410;
+            line-height: 1.15;
+            margin-top: 4px;
+        }
+
+        .progress-header {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+        }
+
+        .progress-pct {
+            font-family: 'Cormorant Garamond', Georgia, serif;
+            font-style: italic;
+            font-size: 24px;
+            font-weight: 600;
+            color: #D95300;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 8px;
+            border-radius: 999px;
+            background: rgba(31, 25, 20, 0.10);
+            overflow: hidden;
+            margin-top: 14px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #F59E0B, #EA580C, #16A34A);
+            transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* =========================================================
+           9. Add Task Composer
+           ========================================================= */
+        .composer-card {
+            border-radius: 28px;
+            padding: 24px;
+            margin-bottom: 22px;
+        }
+
+        .composer-row {
+            display: flex;
+            gap: 12px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .task-input {
+            flex: 1;
+            border-radius: 999px;
+            padding: 14px 22px;
+            font-size: 15px;
+            color: #1A1410;
+            background: rgba(255, 255, 255, 0.82);
+            border: 1px solid rgba(255, 255, 255, 0.96);
+            box-shadow: inset 0 2px 6px rgba(176, 98, 22, 0.06);
+            outline: none;
+            transition: box-shadow 0.25s ease, background 0.25s ease;
+        }
+
+        .task-input::placeholder {
+            color: rgba(31, 25, 20, 0.45);
+        }
+
+        .task-input:focus {
+            background: #FFFFFF;
+            box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.28);
+        }
+
+        .btn-prism {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 14px 30px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: #FFFFFF;
+            background: linear-gradient(135deg, #FF7A18 0%, #EA580C 52%, #D97706 100%);
+            border: 1px solid rgba(255, 255, 255, 0.62);
+            box-shadow: 0 12px 30px rgba(234, 88, 12, 0.35), inset 0 1.5px 1px rgba(255, 255, 255, 0.72);
+            cursor: pointer;
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+        }
+
+        .btn-prism:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 16px 38px rgba(234, 88, 12, 0.48), inset 0 1.5px 2px rgba(255, 255, 255, 0.90);
+        }
+
+        .composer-controls {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            margin-top: 18px;
+            padding-top: 16px;
+            border-top: 1px solid rgba(31, 25, 20, 0.10);
+        }
+
+        .pill-group {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .group-label {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: rgba(31, 25, 20, 0.62);
+            margin-right: 4px;
+        }
+
+        .choice-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #2E241C;
+            background: rgba(255, 255, 255, 0.76);
+            border: 1px solid rgba(255, 255, 255, 0.92);
+            cursor: pointer;
+            transition: all 0.22s ease;
+        }
+
+        .choice-pill:hover {
+            background: #FFFFFF;
+            transform: translateY(-1px);
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .dot-low { background-color: #16A34A; }
+        .dot-medium { background-color: #F59E0B; }
+        .dot-high { background-color: #DC2626; }
+
+        /* Vivid Active Priority Buttons */
+        .choice-pill.active-low {
+            background: linear-gradient(135deg, #16A34A, #15803D);
+            color: #FFFFFF;
+            border-color: #86EFAC;
+            box-shadow: 0 6px 16px rgba(22, 163, 74, 0.30);
+        }
+
+        .choice-pill.active-medium {
+            background: linear-gradient(135deg, #F59E0B, #EA580C);
+            color: #FFFFFF;
+            border-color: #FDE68A;
+            box-shadow: 0 6px 16px rgba(245, 158, 11, 0.32);
+        }
+
+        .choice-pill.active-high {
+            background: linear-gradient(135deg, #DC2626, #B91C1C);
+            color: #FFFFFF;
+            border-color: #FCA5A5;
+            box-shadow: 0 6px 16px rgba(220, 38, 38, 0.32);
+        }
+
+        .choice-pill.active-low .dot,
+        .choice-pill.active-medium .dot,
+        .choice-pill.active-high .dot {
+            background-color: #FFFFFF;
+        }
+
+        .choice-pill.active-cat {
+            background: #1F1914;
+            color: #FFFBF2;
+            border-color: #1F1914;
+        }
+
+        /* =========================================================
+           10. Filter & Search Pill Bar
+           ========================================================= */
+        .filter-bar {
+            border-radius: 999px;
+            padding: 10px 18px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .filter-tabs {
+            display: flex;
+            gap: 6px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .filter-tab {
+            padding: 7px 16px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: rgba(31, 25, 20, 0.72);
+            background: transparent;
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: all 0.22s ease;
+        }
+
+        .filter-tab.is-active {
+            background: rgba(255, 255, 255, 0.96);
+            color: #D95300;
+            border-color: #FFFFFF;
+            box-shadow: 0 4px 12px rgba(176, 98, 22, 0.10);
+        }
+
+        .filter-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .search-input {
+            width: 190px;
+            border-radius: 999px;
+            padding: 7px 14px;
+            font-size: 12px;
+            color: #1A1410;
+            background: rgba(255, 255, 255, 0.78);
+            border: 1px solid rgba(255, 255, 255, 0.94);
+            outline: none;
+        }
+
+        .search-input:focus {
+            background: #FFFFFF;
+            box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.28);
+        }
+
+        .clear-btn {
+            padding: 7px 14px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #C2410C;
+            background: rgba(255, 255, 255, 0.80);
+            border: 1px solid rgba(255, 255, 255, 0.95);
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        .clear-btn:hover {
+            background: #FFF7ED;
+        }
+
+        /* =========================================================
+           11. Todo List Cards (High Contrast Priority Bars & Badges)
+           ========================================================= */
+        .todo-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .todo-card {
+            border-radius: 22px;
+            padding: 16px 20px 16px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            animation: itemEnter 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        .todo-card.is-completed {
+            opacity: 0.76;
+        }
+
+        @keyframes itemEnter {
+            from { opacity: 0; transform: translateY(12px); filter: blur(5px); }
+            to { opacity: 1; transform: translateY(0); filter: blur(0); }
+        }
+
+        .priority-bar {
+            position: absolute;
+            left: 0;
+            top: 12px;
+            bottom: 12px;
+            width: 5px;
+            border-radius: 0 999px 999px 0;
+            z-index: 3;
+        }
+
+        .priority-bar.low { background-color: #16A34A; }
+        .priority-bar.medium { background-color: #F59E0B; }
+        .priority-bar.high { background-color: #DC2626; }
+
+        .todo-left {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .check-btn {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: 2px solid rgba(31, 25, 20, 0.35);
+            background: rgba(255, 255, 255, 0.90);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: all 0.2s ease;
+        }
+
+        .check-btn:hover {
+            border-color: #EA580C;
+        }
+
+        .check-btn.is-checked {
+            background: #16A34A;
+            border-color: #15803D;
+            color: #FFFFFF;
+        }
+
+        .todo-body {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .todo-text {
+            font-size: 15px;
+            font-weight: 600;
+            color: #1A1410;
+            word-break: break-word;
+            cursor: text;
+        }
+
+        .todo-card.is-completed .todo-text {
+            text-decoration: line-through;
+            color: rgba(31, 25, 20, 0.48);
+        }
+
+        .edit-input {
+            width: 100%;
+            padding: 6px 12px;
+            border-radius: 12px;
+            font-size: 15px;
+            color: #1A1410;
+            background: #FFFFFF;
+            border: 1px solid #F97316;
+            outline: none;
+        }
+
+        .todo-meta {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 6px;
+            flex-wrap: wrap;
+        }
+
+        .priority-badge {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            padding: 3px 10px;
+            border-radius: 999px;
+            color: #FFFFFF;
+        }
+
+        .priority-badge.low {
+            background-color: #16A34A;
+            box-shadow: 0 3px 10px rgba(22, 163, 74, 0.25);
+        }
+
+        .priority-badge.medium {
+            background-color: #F59E0B;
+            box-shadow: 0 3px 10px rgba(245, 158, 11, 0.25);
+        }
+
+        .priority-badge.high {
+            background-color: #DC2626;
+            box-shadow: 0 3px 10px rgba(220, 38, 38, 0.28);
+        }
+
+        .category-badge {
+            font-size: 11px;
+            font-weight: 600;
+            color: #9A3412;
+            background: rgba(255, 255, 255, 0.88);
+            border: 1px solid rgba(254, 215, 170, 0.9);
+            padding: 2px 10px;
+            border-radius: 999px;
+        }
+
+        .todo-actions {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .icon-btn {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            border: none;
+            background: transparent;
+            color: rgba(31, 25, 20, 0.70);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background 0.2s ease, color 0.2s ease;
+        }
+
+        .icon-btn:hover {
+            background: rgba(255, 255, 255, 0.92);
+            color: #D95300;
+        }
+
+        .icon-btn.delete:hover {
+            color: #DC2626;
+        }
+
+        .empty-state {
+            border-radius: 28px;
+            padding: 44px 24px;
+            text-align: center;
+        }
+
+        .empty-state h3 {
+            font-family: 'Cormorant Garamond', Georgia, serif;
+            font-style: italic;
+            font-size: 28px;
+            color: #1A1410;
+            margin-bottom: 6px;
+        }
+
+        .empty-state p {
+            font-size: 14px;
+            color: rgba(31, 25, 20, 0.65);
+        }
+
+        /* =========================================================
+           12. Mirrored Water-Reflection Footer
+           ========================================================= */
+        .site-footer {
+            margin-top: 64px;
+            text-align: center;
+        }
+
+        .footer-headline {
+            font-family: 'Cormorant Garamond', Georgia, serif;
+            font-size: clamp(28px, 4.5vw, 42px);
+            font-weight: 500;
+            color: #1A1410;
+        }
+
+        .footer-headline em {
+            font-style: italic;
+            color: #D95300;
+        }
+
+        .water-horizon {
+            width: 180px;
+            height: 2px;
+            margin: 10px auto 6px;
+            background: linear-gradient(90deg, rgba(249, 115, 22, 0), rgba(249, 115, 22, 0.65), rgba(132, 204, 22, 0.65), rgba(132, 204, 22, 0));
+        }
+
+        .reflection-text {
+            font-family: 'Cormorant Garamond', Georgia, serif;
+            font-size: clamp(28px, 4.5vw, 42px);
+            font-weight: 500;
+            line-height: 1;
+            color: rgba(31, 25, 20, 0.22);
+            transform: scaleY(-0.76);
+            filter: blur(2px);
+            user-select: none;
+            pointer-events: none;
+            -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.6) 0%, rgba(0, 0, 0, 0) 90%);
+            mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.6) 0%, rgba(0, 0, 0, 0) 90%);
+            animation: waterShimmer 5.5s ease-in-out infinite;
+            margin-bottom: 24px;
+        }
+
+        @keyframes waterShimmer {
+            0%, 100% { transform: scaleY(-0.76) skewX(0deg); opacity: 0.45; }
+            50% { transform: scaleY(-0.72) skewX(2deg); opacity: 0.65; }
+        }
+
+        .footer-copy {
+            padding-top: 20px;
+            border-top: 1px solid rgba(31, 25, 20, 0.10);
+            font-size: 13px;
+            color: rgba(31, 25, 20, 0.62);
+            letter-spacing: 0.05em;
+        }
+
+        /* =========================================================
+           13. Responsive Adjustments
+           ========================================================= */
+        @media (max-width: 720px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .composer-row {
+                flex-direction: column;
+            }
+            .filter-bar {
+                border-radius: 26px;
+                justify-content: center;
+            }
+            .search-input {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Hidden SVG Optical Liquid Refraction Filter -->
+    <svg width="0" height="0" style="position: absolute;" aria-hidden="true">
+        <defs>
+            <filter id="liquid-refraction" x="-10%" y="-10%" width="120%" height="120%">
+                <feTurbulence type="fractalNoise" baseFrequency="0.012 0.018" numOctaves="2" seed="7" result="noise" />
+                <feDisplacementMap in="SourceGraphic" in2="noise" scale="14" xChannelSelector="R" yChannelSelector="G" />
+            </filter>
+        </defs>
+    </svg>
+
+    <!-- Full-Screen WebGL Citrus Fluid Shader + Floating Refractive Orbs -->
+    <canvas id="ripple-canvas" class="ripple-canvas" aria-hidden="true"></canvas>
+    <canvas id="orb-layer" class="orb-layer" aria-hidden="true"></canvas>
+
+    <!-- Extra Background Liquid Glass Orbs & Rings -->
+    <div id="bg-orb-1" class="ambient-glass-orb ambient-orb-tl" aria-hidden="true"></div>
+    <div id="bg-orb-2" class="ambient-glass-orb ambient-orb-br" aria-hidden="true"></div>
+    <div class="ambient-glass-ring ambient-ring-tr" aria-hidden="true"></div>
+    <div class="ambient-glass-ring ambient-ring-bl" aria-hidden="true"></div>
+
+    <!-- Light Vignette Overlay -->
+    <div class="vignette-overlay" aria-hidden="true"></div>
+
+    <!-- Intro Preloader Curtain -->
+    <div id="intro-curtain" class="intro-curtain" aria-hidden="true">
+        <div class="liquid-glass preloader-pill">
+            <svg class="preloader-star" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 0L14.5 9.5L24 12L14.5 14.5L12 24L9.5 14.5L0 12L9.5 9.5L12 0Z"></path>
+            </svg>
+            <div id="preloader-count" class="preloader-count">0%</div>
+            <div class="preloader-line">
+                <div id="preloader-fill" class="preloader-fill"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Liquid Lens Cursor -->
+    <div id="cursor-ring" class="cursor-ring" aria-hidden="true"></div>
+    <div id="cursor-dot" class="cursor-dot" aria-hidden="true"></div>
+
+    <!-- Main Content -->
+    <div class="page-content">
+        <!-- Floating iOS Liquid Glass Header Pill -->
+        <header class="header-bar liquid-glass">
+            <a href="#" class="brand-mark magnetic-target">
+                <svg class="brand-star" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M12 0L14.4 9.6L24 12L14.4 14.4L12 24L9.6 14.4L0 12L9.6 9.6L12 0Z"></path>
+                </svg>
+                <span>Omkar <em>Bankar</em></span>
+            </a>
+            <span class="header-badge">Task Studio</span>
+        </header>
+
+        <!-- Hero Stage -->
+        <section class="hero-stage">
+            <div class="prism-aura-wrap" aria-hidden="true">
+                <div id="prism-wing-card" class="prism-wing-card">
+                    <div class="prism-wing prism-wing-left"></div>
+                    <div class="prism-wing prism-wing-right"></div>
+                </div>
+            </div>
+
+            <div class="hero-inner">
+                <div class="hero-eyebrow liquid-glass">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M12 0L14.6 9.4L24 12L14.6 14.6L12 24L9.4 14.6L0 12L9.4 9.4L12 0Z"></path>
+                    </svg>
+                    <span>Liquid Glass Workspace</span>
+                </div>
+
+                <h1 class="hero-title">
+                    <span class="reveal-word">Focused</span>
+                    <span class="reveal-word"><em>Execution</em></span>
+                </h1>
+                <p class="hero-subtitle">
+                    Organize daily milestones, AI/ML experiments, and engineering sprints with crystal-clear priority signals.
+                </p>
+            </div>
+        </section>
+
+        <!-- Stats Dashboard -->
+        <section class="stats-grid" aria-label="Task Statistics">
+            <div class="liquid-glass glass-panel stat-card">
+                <div class="specular-sheen"></div>
+                <span class="stat-label">Total Tasks</span>
+                <div id="stat-total" class="stat-value">0</div>
+            </div>
+            <div class="liquid-glass glass-panel stat-card">
+                <div class="specular-sheen"></div>
+                <span class="stat-label amber">In Focus</span>
+                <div id="stat-active" class="stat-value">0</div>
+            </div>
+            <div class="liquid-glass glass-panel stat-card">
+                <div class="specular-sheen"></div>
+                <span class="stat-label green">Completed</span>
+                <div id="stat-completed" class="stat-value">0</div>
+            </div>
+            <div class="liquid-glass glass-panel stat-card">
+                <div class="specular-sheen"></div>
+                <div class="progress-header">
+                    <span class="stat-label">Progress</span>
+                    <span id="stat-pct" class="progress-pct">0%</span>
+                </div>
+                <div class="progress-track">
+                    <div id="progress-fill" class="progress-fill"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Add Task Composer -->
+        <form id="todo-form" class="liquid-glass glass-panel composer-card">
+            <div class="specular-sheen"></div>
+            <div class="composer-row">
+                <input
+                    id="todo-input"
+                    type="text"
+                    class="task-input"
+                    placeholder="What intelligent milestone are you building next?"
+                    autocomplete="off"
+                    required
+                />
+                <button type="submit" class="btn-prism magnetic-target">+ Add Task</button>
+            </div>
+
+            <div class="composer-controls">
+                <div class="pill-group" id="priority-group">
+                    <span class="group-label">Priority:</span>
+                    <button type="button" class="choice-pill" data-priority="low">
+                        <span class="dot dot-low"></span> Low
+                    </button>
+                    <button type="button" class="choice-pill active-medium" data-priority="medium">
+                        <span class="dot dot-medium"></span> Medium
+                    </button>
+                    <button type="button" class="choice-pill" data-priority="high">
+                        <span class="dot dot-high"></span> High
+                    </button>
+                </div>
+
+                <div class="pill-group" id="category-group">
+                    <span class="group-label">Domain:</span>
+                    <button type="button" class="choice-pill active-cat" data-category="Development">Development</button>
+                    <button type="button" class="choice-pill" data-category="AI / ML">AI / ML</button>
+                    <button type="button" class="choice-pill" data-category="Study">Study</button>
+                    <button type="button" class="choice-pill" data-category="Personal">Personal</button>
+                </div>
+            </div>
+        </form>
+
+        <!-- Filter & Search Bar -->
+        <section class="liquid-glass filter-bar" aria-label="Filter Tasks">
+            <div class="filter-tabs" id="filter-tabs">
+                <button type="button" class="filter-tab is-active" data-filter="all">All</button>
+                <button type="button" class="filter-tab" data-filter="active">Active</button>
+                <button type="button" class="filter-tab" data-filter="completed">Completed</button>
+            </div>
+
+            <div class="filter-actions">
+                <input id="search-input" type="text" class="search-input" placeholder="Search tasks or priority..." />
+                <button id="clear-completed-btn" type="button" class="clear-btn" style="display: none;">Clear Completed</button>
+            </div>
+        </section>
+
+        <!-- Task List Container -->
+        <main id="todo-list" class="todo-list" aria-live="polite"></main>
+
+        <!-- Mirrored Water-Reflection Footer -->
+        <footer class="site-footer">
+            <h2 class="footer-headline">Crafted with <em>precision</em> &amp; light</h2>
+            <div class="water-horizon" aria-hidden="true"></div>
+            <div class="reflection-text" aria-hidden="true">Crafted with <em>precision</em> &amp; light</div>
+            <p class="footer-copy">&copy; 2026 Omkar Bankar &bull; Liquid Glass Task Studio</p>
+        </footer>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            var STORAGE_KEY = 'omkar_liquid_glass_todos_html_v1';
+            var prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+            var pointer = {
+                x: window.innerWidth * 0.5,
+                y: window.innerHeight * 0.5,
+                nx: 0.5,
+                ny: 0.5,
+                smoothX: 0.5,
+                smoothY: 0.5,
+                speed: 0
+            };
+
+            /* =========================================================
+               1. Todo Application State & LocalStorage
+               ========================================================= */
+            var defaultTodos = [
+                { id: '1', text: 'Ship high-priority API endpoints & auth flow', completed: false, priority: 'high', category: 'Development' },
+                { id: '2', text: 'Tune recommendation similarity matrix parameters', completed: false, priority: 'medium', category: 'AI / ML' },
+                { id: '3', text: 'Organize weekend reading & notes archive', completed: true, priority: 'low', category: 'Personal' }
+            ];
+
+            var todos = loadTodos();
+            var selectedPriority = 'medium';
+            var selectedCategory = 'Development';
+            var activeFilter = 'all';
+            var searchQuery = '';
+
+            function loadTodos() {
+                try {
+                    var raw = localStorage.getItem(STORAGE_KEY);
+                    return raw ? JSON.parse(raw) : defaultTodos;
+                } catch (e) {
+                    return defaultTodos;
+                }
+            }
+
+            function saveTodos() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(todos));
+                } catch (e) {}
+            }
+
+            function escapeHtml(str) {
+                return str.replace(/[&<>"']/g, function (m) {
+                    return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m];
+                });
+            }
+
+            function updateStats() {
+                var total = todos.length;
+                var completed = todos.filter(function (t) { return t.completed; }).length;
+                var active = total - completed;
+                var pct = total === 0 ? 0 : Math.round((completed / total) * 100);
+
+                document.getElementById('stat-total').textContent = total;
+                document.getElementById('stat-active').textContent = active;
+                document.getElementById('stat-completed').textContent = completed;
+                document.getElementById('stat-pct').textContent = pct + '%';
+                document.getElementById('progress-fill').style.width = pct + '%';
+
+                var clearBtn = document.getElementById('clear-completed-btn');
+                if (completed > 0) {
+                    clearBtn.style.display = 'inline-block';
+                    clearBtn.textContent = 'Clear (' + completed + ')';
+                } else {
+                    clearBtn.style.display = 'none';
+                }
+            }
+
+            function renderTodos() {
+                var listEl = document.getElementById('todo-list');
+                var q = searchQuery.trim().toLowerCase();
+
+                var filtered = todos.filter(function (t) {
+                    var matchFilter = activeFilter === 'all' ||
+                        (activeFilter === 'active' && !t.completed) ||
+                        (activeFilter === 'completed' && t.completed);
+                    var matchSearch = !q ||
+                        t.text.toLowerCase().indexOf(q) !== -1 ||
+                        t.category.toLowerCase().indexOf(q) !== -1 ||
+                        t.priority.toLowerCase().indexOf(q) !== -1;
+                    return matchFilter && matchSearch;
+                });
+
+                updateStats();
+
+                if (filtered.length === 0) {
+                    listEl.innerHTML =
+                        '<div class="liquid-glass empty-state">' +
+                        '<h3>No tasks match this view</h3>' +
+                        '<p>Add a new task above or clear your active search filter.</p>' +
+                        '</div>';
+                    return;
+                }
+
+                listEl.innerHTML = filtered.map(function (todo) {
+                    return (
+                        '<article class="liquid-glass glass-panel todo-card ' + (todo.completed ? 'is-completed' : '') + '" data-id="' + todo.id + '">' +
+                            '<span class="priority-bar ' + todo.priority + '"></span>' +
+                            '<div class="specular-sheen"></div>' +
+                            '<div class="todo-left">' +
+                                '<button type="button" class="check-btn ' + (todo.completed ? 'is-checked' : '') + '" data-action="toggle" aria-label="Toggle complete">' +
+                                    (todo.completed ? '<svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>' : '') +
+                                '</button>' +
+                                '<div class="todo-body">' +
+                                    '<p class="todo-text" data-action="edit" title="Double-click to edit">' + escapeHtml(todo.text) + '</p>' +
+                                    '<div class="todo-meta">' +
+                                        '<span class="priority-badge ' + todo.priority + '">' + todo.priority + '</span>' +
+                                        '<span class="category-badge">' + escapeHtml(todo.category) + '</span>' +
+                                    '</div>' +
+                                '</div>' +
+                            '</div>' +
+                            '<div class="todo-actions">' +
+                                '<button type="button" class="icon-btn" data-action="edit-btn" aria-label="Edit task">' +
+                                    '<svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor"><path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z"/></svg>' +
+                                '</button>' +
+                                '<button type="button" class="icon-btn delete" data-action="delete" aria-label="Delete task">' +
+                                    '<svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>' +
+                                '</button>' +
+                            '</div>' +
+                        '</article>'
+                    );
+                }).join('');
+
+                bindCardSheens();
+            }
+
+            function startInlineEdit(cardEl, todoId) {
+                var todo = todos.find(function (t) { return t.id === todoId; });
+                if (!todo) return;
+                var textEl = cardEl.querySelector('.todo-text');
+                if (!textEl) return;
+
+                var input = document.createElement('input');
+                input.type = 'text';
+                input.className = 'edit-input';
+                input.value = todo.text;
+                textEl.replaceWith(input);
+                input.focus();
+
+                function commit() {
+                    var val = input.value.trim();
+                    if (val) {
+                        todo.text = val;
+                        saveTodos();
+                    }
+                    renderTodos();
+                }
+
+                input.addEventListener('blur', commit);
+                input.addEventListener('keydown', function (e) {
+                    if (e.key === 'Enter') commit();
+                    if (e.key === 'Escape') renderTodos();
+                });
+            }
+
+            /* =========================================================
+               2. Event Listeners for Composer, Filters & List
+               ========================================================= */
+            document.getElementById('todo-form').addEventListener('submit', function (e) {
+                e.preventDefault();
+                var input = document.getElementById('todo-input');
+                var val = input.value.trim();
+                if (!val) return;
+                todos.unshift({
+                    id: Date.now().toString() + Math.random().toString(16).slice(2),
+                    text: val,
+                    completed: false,
+                    priority: selectedPriority,
+                    category: selectedCategory
+                });
+                saveTodos();
+                input.value = '';
+                renderTodos();
+            });
+
+            document.getElementById('priority-group').addEventListener('click', function (e) {
+                var btn = e.target.closest('[data-priority]');
+                if (!btn) return;
+                selectedPriority = btn.getAttribute('data-priority');
+                this.querySelectorAll('.choice-pill').forEach(function (el) {
+                    el.classList.remove('active-low', 'active-medium', 'active-high');
+                });
+                btn.classList.add('active-' + selectedPriority);
+            });
+
+            document.getElementById('category-group').addEventListener('click', function (e) {
+                var btn = e.target.closest('[data-category]');
+                if (!btn) return;
+                selectedCategory = btn.getAttribute('data-category');
+                this.querySelectorAll('.choice-pill').forEach(function (el) {
+                    el.classList.remove('active-cat');
+                });
+                btn.classList.add('active-cat');
+            });
+
+            document.getElementById('filter-tabs').addEventListener('click', function (e) {
+                var btn = e.target.closest('[data-filter]');
+                if (!btn) return;
+                activeFilter = btn.getAttribute('data-filter');
+                this.querySelectorAll('.filter-tab').forEach(function (el) {
+                    el.classList.remove('is-active');
+                });
+                btn.classList.add('is-active');
+                renderTodos();
+            });
+
+            document.getElementById('search-input').addEventListener('input', function (e) {
+                searchQuery = e.target.value;
+                renderTodos();
+            });
+
+            document.getElementById('clear-completed-btn').addEventListener('click', function () {
+                todos = todos.filter(function (t) { return !t.completed; });
+                saveTodos();
+                renderTodos();
+            });
+
+            document.getElementById('todo-list').addEventListener('click', function (e) {
+                var card = e.target.closest('.todo-card');
+                if (!card) return;
+                var id = card.getAttribute('data-id');
+                var actionBtn = e.target.closest('[data-action]');
+                if (!actionBtn) return;
+                var action = actionBtn.getAttribute('data-action');
+
+                if (action === 'toggle') {
+                    todos = todos.map(function (t) { return t.id === id ? Object.assign({}, t, { completed: !t.completed }) : t; });
+                    saveTodos();
+                    renderTodos();
+                } else if (action === 'delete') {
+                    todos = todos.filter(function (t) { return t.id !== id; });
+                    saveTodos();
+                    renderTodos();
+                } else if (action === 'edit-btn') {
+                    startInlineEdit(card, id);
+                }
+            });
+
+            document.getElementById('todo-list').addEventListener('dblclick', function (e) {
+                var textEl = e.target.closest('.todo-text');
+                if (!textEl) return;
+                var card = textEl.closest('.todo-card');
+                if (card) startInlineEdit(card, card.getAttribute('data-id'));
+            });
+
+            function bindCardSheens() {
+                document.querySelectorAll('.glass-panel').forEach(function (card) {
+                    var sheen = card.querySelector('.specular-sheen');
+                    if (!sheen || card.dataset.sheenBound) return;
+                    card.dataset.sheenBound = '1';
+                    card.addEventListener('mousemove', function (e) {
+                        var rect = card.getBoundingClientRect();
+                        var x = e.clientX - rect.left;
+                        var y = e.clientY - rect.top;
+                        sheen.style.background = 'radial-gradient(320px circle at ' + x + 'px ' + y + 'px, rgba(255,255,255,0.85), rgba(255,198,70,0.16) 44%, rgba(255,255,255,0) 74%)';
+                    });
+                });
+            }
+
+            /* =========================================================
+               3. Preloader, WebGL Citrus Fluid & Floating Glass Orbs
+               ========================================================= */
+            function runPreloader() {
+                var curtain = document.getElementById('intro-curtain');
+                var countEl = document.getElementById('preloader-count');
+                var fillEl = document.getElementById('preloader-fill');
+                var words = document.querySelectorAll('.reveal-word');
+
+                function showWords() {
+                    words.forEach(function (w, i) {
+                        setTimeout(function () { w.classList.add('is-shown'); }, 110 * i);
+                    });
+                }
+
+                if (prefersReducedMotion || !curtain) {
+                    if (curtain) curtain.classList.add('is-hidden');
+                    showWords();
+                    return;
+                }
+
+                var progress = 0;
+                var timer = setInterval(function () {
+                    progress += Math.floor(Math.random() * 18) + 14;
+                    if (progress >= 100) {
+                        progress = 100;
+                        clearInterval(timer);
+                        countEl.textContent = '100%';
+                        fillEl.style.width = '100%';
+                        setTimeout(function () {
+                            curtain.classList.add('is-hidden');
+                            showWords();
+                        }, 180);
+                    } else {
+                        countEl.textContent = progress + '%';
+                        fillEl.style.width = progress + '%';
+                    }
+                }, 55);
+            }
+
+            function initFluidBackground() {
+                var canvas = document.getElementById('ripple-canvas');
+                var gl = canvas && (canvas.getContext('webgl', { alpha: false }) || canvas.getContext('experimental-webgl'));
+                if (!gl) return;
+
+                var vsSrc = 'attribute vec2 a_pos; varying vec2 v_uv; void main(){ v_uv = a_pos * 0.5 + 0.5; gl_Position = vec4(a_pos, 0.0, 1.0); }';
+                var fsSrc = [
+                    'precision mediump float;',
+                    'varying vec2 v_uv;',
+                    'uniform vec2 u_res; uniform float u_time; uniform vec2 u_mouse; uniform float u_ripple;',
+                    'float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }',
+                    'float noise(vec2 p){ vec2 i=floor(p), f=fract(p), u=f*f*(3.0-2.0*f); return mix(mix(hash(i),hash(i+vec2(1,0)),u.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),u.x), u.y); }',
+                    'float liquidField(vec2 p, float t){ float n1=noise(p*1.6+vec2(t*0.12,-t*0.08)); float n2=noise(p*2.8-vec2(t*0.09,t*0.14)+n1*1.35); return sin(p.x*2.1+n2*3.8+t*0.36)*cos(p.y*1.9-n1*3.2-t*0.28)*0.5+0.5; }',
+                    'void main(){',
+                    '  float aspect = u_res.x / max(u_res.y, 1.0);',
+                    '  vec2 p = (v_uv - 0.5) * vec2(aspect, 1.0);',
+                    '  vec2 m = (u_mouse - 0.5) * vec2(aspect, 1.0);',
+                    '  vec2 diff = p - m; float dist = length(diff);',
+                    '  float rw = sin(dist * 22.0 - u_time * 4.2) * exp(-dist * 3.8) * (0.02 + u_ripple * 0.036);',
+                    '  vec2 warped = p + (dist > 0.001 ? diff / dist : vec2(0.0)) * rw;',
+                    '  float gF = liquidField(warped, u_time);',
+                    '  float rF = liquidField(warped + vec2(0.012, 0.0), u_time);',
+                    '  float bF = liquidField(warped - vec2(0.012, 0.005), u_time);',
+                    '  vec3 col = vec3(1.000, 0.984, 0.949);',
+                    '  col = mix(col, vec3(1.000, 0.870, 0.360), gF * 0.52);',
+                    '  col = mix(col, vec3(1.000, 0.560, 0.200), smoothstep(0.42, 0.94, rF) * 0.54);',
+                    '  col = mix(col, vec3(1.000, 0.640, 0.520), smoothstep(0.52, 0.92, rF * gF) * 0.44);',
+                    '  col = mix(col, vec3(0.740, 0.940, 0.460), smoothstep(0.48, 0.95, bF) * 0.42);',
+                    '  col = mix(col, vec3(1.0, 0.995, 0.97), exp(-dist * 3.4) * (0.28 + u_ripple * 0.24) * 0.72);',
+                    '  gl_FragColor = vec4(col, 1.0);',
+                    '}'
+                ].join('\n');
+
+                function compile(type, src) {
+                    var s = gl.createShader(type);
+                    gl.shaderSource(s, src);
+                    gl.compileShader(s);
+                    return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null;
+                }
+
+                var vs = compile(gl.VERTEX_SHADER, vsSrc);
+                var fs = compile(gl.FRAGMENT_SHADER, fsSrc);
+                if (!vs || !fs) return;
+
+                var prog = gl.createProgram();
+                gl.attachShader(prog, vs);
+                gl.attachShader(prog, fs);
+                gl.linkProgram(prog);
+                gl.useProgram(prog);
+
+                var buf = gl.createBuffer();
+                gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+                gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
+
+                var posLoc = gl.getAttribLocation(prog, 'a_pos');
+                gl.enableVertexAttribArray(posLoc);
+                gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+
+                var uRes = gl.getUniformLocation(prog, 'u_res');
+                var uTime = gl.getUniformLocation(prog, 'u_time');
+                var uMouse = gl.getUniformLocation(prog, 'u_mouse');
+                var uRipple = gl.getUniformLocation(prog, 'u_ripple');
+
+                function resize() {
+                    var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+                    canvas.width = Math.floor(window.innerWidth * dpr);
+                    canvas.height = Math.floor(window.innerHeight * dpr);
+                    gl.viewport(0, 0, canvas.width, canvas.height);
+                }
+                resize();
+                window.addEventListener('resize', resize);
+
+                var start = performance.now();
+                var rippleEnergy = 0;
+
+                function render(now) {
+                    var t = prefersReducedMotion ? 0 : (now - start) * 0.001;
+                    pointer.smoothX += (pointer.nx - pointer.smoothX) * 0.06;
+                    pointer.smoothY += (pointer.ny - pointer.smoothY) * 0.06;
+                    rippleEnergy += (Math.min(pointer.speed * 0.04, 1.0) - rippleEnergy) * 0.08;
+                    pointer.speed *= 0.88;
+
+                    gl.uniform2f(uRes, canvas.width, canvas.height);
+                    gl.uniform1f(uTime, t);
+                    gl.uniform2f(uMouse, pointer.smoothX, 1.0 - pointer.smoothY);
+                    gl.uniform1f(uRipple, rippleEnergy);
+                    gl.drawArrays(gl.TRIANGLES, 0, 6);
+                    if (!prefersReducedMotion) requestAnimationFrame(render);
+                }
+                requestAnimationFrame(render);
+            }
+
+            function initOrbLayer() {
+                var canvas = document.getElementById('orb-layer');
+                var ctx = canvas && canvas.getContext('2d');
+                if (!ctx) return;
+
+                var w = 0, h = 0;
+                function resize() {
+                    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+                    w = window.innerWidth;
+                    h = window.innerHeight;
+                    canvas.width = Math.floor(w * dpr);
+                    canvas.height = Math.floor(h * dpr);
+                    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                }
+                resize();
+                window.addEventListener('resize', resize);
+
+                var orbs = [];
+                for (var i = 0; i < (w < 768 ? 10 : 18); i++) {
+                    orbs.push({
+                        x: Math.random() * w,
+                        y: Math.random() * h,
+                        r: 14 + Math.random() * 32,
+                        depth: 0.3 + Math.random() * 0.8,
+                        vy: -0.14 - Math.random() * 0.22,
+                        phase: Math.random() * Math.PI * 2,
+                        tint: i % 3 === 0 ? 'rgba(255,168,52,0.28)' : (i % 3 === 1 ? 'rgba(163,230,53,0.24)' : 'rgba(255,130,92,0.22)')
+                    });
+                }
+
+                function draw() {
+                    ctx.clearRect(0, 0, w, h);
+                    var px = (pointer.smoothX - 0.5) * 40;
+                    var py = (pointer.smoothY - 0.5) * 40;
+
+                    for (var i = 0; i < orbs.length; i++) {
+                        var o = orbs[i];
+                        if (!prefersReducedMotion) {
+                            o.y += o.vy;
+                            o.phase += 0.014;
+                            if (o.y < -80) { o.y = h + 80; o.x = Math.random() * w; }
+                        }
+                        var dx = o.x + Math.sin(o.phase) * 10 - px * o.depth;
+                        var dy = o.y - py * o.depth;
+
+                        var g = ctx.createRadialGradient(dx - o.r * 0.3, dy - o.r * 0.3, o.r * 0.08, dx, dy, o.r);
+                        g.addColorStop(0, 'rgba(255,255,255,0.82)');
+                        g.addColorStop(0.45, 'rgba(255,255,255,0.22)');
+                        g.addColorStop(0.82, o.tint);
+                        g.addColorStop(1, 'rgba(255,255,255,0.58)');
+
+                        ctx.beginPath();
+                        ctx.arc(dx, dy, o.r, 0, Math.PI * 2);
+                        ctx.fillStyle = g;
+                        ctx.fill();
+                        ctx.lineWidth = 1.1;
+                        ctx.strokeStyle = 'rgba(255,255,255,0.78)';
+                        ctx.stroke();
+
+                        ctx.beginPath();
+                        ctx.arc(dx, dy, o.r * 0.76, Math.PI * 1.12, Math.PI * 1.48);
+                        ctx.lineWidth = Math.max(1.4, o.r * 0.08);
+                        ctx.lineCap = 'round';
+                        ctx.strokeStyle = 'rgba(255,255,255,0.88)';
+                        ctx.stroke();
+                    }
+                    if (!prefersReducedMotion) requestAnimationFrame(draw);
+                }
+                requestAnimationFrame(draw);
+            }
+
+            function initInteractions() {
+                var cursorRing = document.getElementById('cursor-ring');
+                var cursorDot = document.getElementById('cursor-dot');
+                var prismWing = document.getElementById('prism-wing-card');
+                var bgOrb1 = document.getElementById('bg-orb-1');
+                var bgOrb2 = document.getElementById('bg-orb-2');
+                var isFine = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+                var rx = pointer.x, ry = pointer.y;
+
+                window.addEventListener('mousemove', function (e) {
+                    var dx = e.clientX - pointer.x;
+                    var dy = e.clientY - pointer.y;
+                    pointer.speed = Math.sqrt(dx * dx + dy * dy);
+                    pointer.x = e.clientX;
+                    pointer.y = e.clientY;
+                    pointer.nx = e.clientX / Math.max(window.innerWidth, 1);
+                    pointer.ny = e.clientY / Math.max(window.innerHeight, 1);
+
+                    if (isFine && cursorDot && cursorRing) {
+                        cursorDot.style.opacity = '1';
+                        cursorRing.style.opacity = '1';
+                        cursorDot.style.left = e.clientX + 'px';
+                        cursorDot.style.top = e.clientY + 'px';
+                    }
+
+                    if (!prefersReducedMotion) {
+                        if (prismWing) {
+                            prismWing.style.transform = 'rotateX(' + ((pointer.ny - 0.5) * -14).toFixed(2) + 'deg) rotateY(' + ((pointer.nx - 0.5) * 16).toFixed(2) + 'deg)';
+                        }
+                        if (bgOrb1) bgOrb1.style.transform = 'translate3d(' + ((pointer.nx - 0.5) * -26).toFixed(1) + 'px,' + ((pointer.ny - 0.5) * -20).toFixed(1) + 'px,0)';
+                        if (bgOrb2) bgOrb2.style.transform = 'translate3d(' + ((pointer.nx - 0.5) * 24).toFixed(1) + 'px,' + ((pointer.ny - 0.5) * 24).toFixed(1) + 'px,0)';
+                    }
+                }, { passive: true });
+
+                if (isFine && cursorRing && !prefersReducedMotion) {
+                    function loopRing() {
+                        rx += (pointer.x - rx) * 0.16;
+                        ry += (pointer.y - ry) * 0.16;
+                        cursorRing.style.left = rx + 'px';
+                        cursorRing.style.top = ry + 'px';
+                        requestAnimationFrame(loopRing);
+                    }
+                    requestAnimationFrame(loopRing);
+                }
+            }
+
+            window.addEventListener('load', function () {
+                renderTodos();
+                bindCardSheens();
+                runPreloader();
+                initFluidBackground();
+                initOrbLayer();
+                initInteractions();
+            });
+        })();
+    </script>
+</body>
 </html>
